@@ -1,0 +1,3345 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CineTrack &mdash; Personal Media Vault</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f59e0b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect width='20' height='20' x='2' y='2' rx='4' fill='%23060911'/><path d='m4 4 16 0'/><path d='m4 8 16 0'/><path d='m4 12 16 0'/><path d='m8 4-2 4'/><path d='m14 4-2 4'/><path d='m20 4-2 4'/></svg>">
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            cinema: {
+              950: '#060911',
+              900: '#0a0f1d',
+              850: '#0f1629',
+              800: '#172038',
+              700: '#233054',
+              accent: '#f59e0b',
+              series: '#8b5cf6',
+              movie: '#06b6d4',
+              doc: '#10b981'
+            }
+          },
+          boxShadow: {
+            'glow-amber': '0 0 25px -5px rgba(245, 158, 11, 0.35)',
+            'glass': '0 8px 32px 0 rgba(0, 0, 0, 0.45)'
+          }
+        }
+      }
+    }
+  </script>
+  
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #060911;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+    .brand-font { font-family: 'Plus Jakarta Sans', sans-serif; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0a0f1d; }
+    ::-webkit-scrollbar-thumb { background: #233054; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #374775; }
+    
+    .glass-panel {
+      background: rgba(15, 22, 41, 0.82);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.65);
+    }
+    .glass-card {
+      background: linear-gradient(145deg, rgba(23, 32, 56, 0.5) 0%, rgba(15, 22, 41, 0.85) 100%);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .glass-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(245, 158, 11, 0.3);
+      box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.6), 0 0 20px -6px rgba(245, 158, 11, 0.15);
+    }
+    .badge-blur { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+    .ambient-glow {
+      position: fixed;
+      top: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 90vw; height: 380px;
+      background: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.12), rgba(139, 92, 246, 0.05), transparent 70%);
+      pointer-events: none; z-index: 0;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: #f59e0b !important;
+      box-shadow: 0 0 14px -2px rgba(245, 158, 11, 0.35) !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen relative selection:bg-amber-500/30 selection:text-amber-200">
+
+  <div class="ambient-glow"></div>
+  <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col min-h-screen">
+    
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-800/80">
+      <div class="flex items-center gap-1.5 p-1 rounded-xl bg-cinema-900 border border-slate-800">
+        <button id="tab-btn-vault" class="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition">
+          <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+          <span>Vault</span>
+        </button>
+        <button id="tab-btn-bundles" class="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+          <span>Bundles</span>
+        </button>
+        <button id="tab-btn-analytics" class="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition">
+          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+          <span>Analytics</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-amber-500 via-violet-600 to-cyan-400 p-[1.5px] shadow-glow-amber">
+          <div class="w-full h-full bg-cinema-950 rounded-[10px] flex items-center justify-center">
+            <i data-lucide="clapperboard" class="w-5 h-5 text-amber-400"></i>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="brand-font text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent">
+              CINETRACK
+            </h1>
+            <span class="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded-full bg-slate-800/80 border border-slate-700 text-slate-300">
+              Vault v1.3
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">Local-First Cinema & Series Watch Diary</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div id="api-status-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium glass-panel border border-slate-800 cursor-pointer">
+          <span id="api-status-dot" class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse"></span>
+          <span id="api-status-text" class="text-slate-300 text-[11px]">Connecting backend...</span>
+        </div>
+
+        <button id="btn-open-settings" class="relative p-2 rounded-xl glass-panel border border-slate-800 text-slate-400 hover:text-amber-400 hover:border-amber-500/40 transition" title="TMDb API Key Settings">
+          <i data-lucide="key-round" class="w-4 h-4"></i>
+          <span id="tmdb-key-indicator" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-cinema-950"></span>
+        </button>
+
+        <button id="btn-open-add-modal" class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 hover:brightness-110 active:scale-95 transition-all shadow-glow-amber">
+          <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+          <span>Add Media</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- TMDb Key Missing Banner -->
+    <div id="tmdb-missing-banner" class="hidden mt-4 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex items-center gap-2.5 text-amber-200">
+        <i data-lucide="alert-circle" class="w-4 h-4 text-amber-400 flex-shrink-0"></i>
+        <span>TMDb API key not configured on this device yet. Set your key once to enable metadata search and collection sync.</span>
+      </div>
+      <button onclick="document.getElementById('btn-open-settings').click()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-bold hover:brightness-110 transition">
+        Configure API Key
+      </button>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 mt-6">
+      
+      <!-- TAB 1: VAULT VIEW -->
+      <div id="view-vault" class="space-y-6">
+        
+        <!-- Stats Bar -->
+        <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="glass-card p-4 rounded-2xl flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 flex items-center justify-center">
+              <i data-lucide="film" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400 font-medium">Films Watched</div>
+              <div id="stat-movies-count" class="text-xl font-bold text-slate-100 font-mono tracking-tight">0</div>
+            </div>
+          </div>
+
+          <div class="glass-card p-4 rounded-2xl flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-xl bg-violet-500/10 text-violet-400 border border-violet-500/20 flex items-center justify-center">
+              <i data-lucide="tv" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400 font-medium">Episodes Logged</div>
+              <div id="stat-episodes-count" class="text-xl font-bold text-slate-100 font-mono tracking-tight">0</div>
+            </div>
+          </div>
+
+          <div class="glass-card p-4 rounded-2xl flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center">
+              <i data-lucide="play-circle" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400 font-medium">Active Series</div>
+              <div id="stat-watching-count" class="text-xl font-bold text-slate-100 font-mono tracking-tight">0</div>
+            </div>
+          </div>
+
+          <div class="glass-card p-4 rounded-2xl flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center">
+              <i data-lucide="sparkles" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400 font-medium">Top Service</div>
+              <div id="stat-top-platform" class="text-sm font-bold text-slate-100 truncate max-w-[120px]">-</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Up Next Quick-Action Shelf -->
+        <section id="next-up-section" class="hidden">
+          <div class="flex items-center gap-2 mb-3">
+            <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Up Next to Watch</h3>
+          </div>
+          <div id="next-up-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </section>
+
+        <!-- Vault Search & Filters Toolbar -->
+        <section class="glass-panel p-4 rounded-2xl flex flex-col gap-4">
+          <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input 
+                type="text" 
+                id="search-input" 
+                placeholder="Search vault by title..." 
+                class="w-full pl-10 pr-4 py-2 rounded-xl bg-cinema-900 border border-slate-700/80 text-sm placeholder-slate-500 text-slate-100 focus:outline-none transition"
+              />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="relative">
+                <select id="sort-select" class="appearance-none pl-3 pr-8 py-2 bg-cinema-900 border border-slate-700/80 rounded-xl text-xs font-medium text-slate-200 focus:outline-none">
+                  <option value="recent">Recently Added</option>
+                  <option value="rating">Highest Rated</option>
+                  <option value="title">Title (A &ndash; Z)</option>
+                  <option value="year">Release Year</option>
+                </select>
+                <i data-lucide="arrow-down-up" class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              </div>
+
+              <div class="relative">
+                <select id="filter-status" class="appearance-none pl-3 pr-8 py-2 bg-cinema-900 border border-slate-700/80 rounded-xl text-xs font-medium text-slate-200 focus:outline-none">
+                  <option value="all">All Statuses</option>
+                  <option value="watching">Currently Watching</option>
+                  <option value="completed">Completed</option>
+                  <option value="plan_to_watch">Plan to Watch</option>
+                </select>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              </div>
+
+              <div class="relative">
+                <select id="filter-platform" class="appearance-none pl-8 pr-8 py-2 bg-cinema-900 border border-slate-700/80 rounded-xl text-xs font-medium text-slate-200 focus:outline-none transition">
+                  <option value="all">All Platforms</option>
+                  <option value="Netflix">Netflix</option>
+                  <option value="Max">Max</option>
+                  <option value="Apple TV+">Apple TV+</option>
+                  <option value="Prime Video">Prime Video</option>
+                  <option value="Disney+">Disney+</option>
+                  <option value="Cinema">Cinema</option>
+                  <option value="Physical">Physical (4K/Blu-ray)</option>
+                  <option value="Other">Other</option>
+                </select>
+                <i data-lucide="tv" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 border-t border-slate-800/80 pt-3 overflow-x-auto text-xs font-semibold">
+            <span class="text-slate-400 text-[11px] uppercase mr-2 tracking-wider">Type:</span>
+            <button data-type-filter="all" class="type-pill-btn px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold transition">
+              All Media
+            </button>
+            <button data-type-filter="tv_series" class="type-pill-btn px-3 py-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition">
+              <span class="inline-block w-2 h-2 rounded-full bg-violet-400 mr-1.5"></span>TV Series
+            </button>
+            <button data-type-filter="movie" class="type-pill-btn px-3 py-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition">
+              <span class="inline-block w-2 h-2 rounded-full bg-cyan-400 mr-1.5"></span>Movies
+            </button>
+            <button data-type-filter="documentary" class="type-pill-btn px-3 py-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition">
+              <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 mr-1.5"></span>Documentaries
+            </button>
+          </div>
+        </section>
+
+        <!-- Media Grid -->
+        <div id="media-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5"></div>
+
+        <div id="empty-state" class="hidden flex-col items-center justify-center py-16 text-center">
+          <div class="w-16 h-16 rounded-2xl bg-slate-800/50 border border-slate-700/60 flex items-center justify-center text-slate-400 mb-4">
+            <i data-lucide="film" class="w-8 h-8"></i>
+          </div>
+          <h3 class="text-lg font-bold text-slate-200">No media titles found</h3>
+          <p class="text-sm text-slate-400 max-w-sm mt-1">Try adjusting your filters or search keywords.</p>
+          <button onclick="document.getElementById('btn-open-add-modal').click()" class="mt-4 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-200 border border-slate-700 hover:border-amber-400 transition">
+            + Add First Title
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 2: BUNDLES & SAGAS VIEW -->
+      <div id="view-bundles" class="hidden space-y-8">
+        <!-- Bundles Top Header -->
+        <div class="glass-panel p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-slate-800">
+          <div>
+            <div class="flex items-center gap-2">
+              <i data-lucide="layers" class="w-5 h-5 text-violet-400"></i>
+              <h2 class="text-lg font-extrabold text-slate-100">Franchises, Collections &amp; Universes</h2>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">Auto-detected TMDb movie sagas alongside your curated cross-media universes (Movies, Series, Specials).</p>
+          </div>
+          <button id="btn-open-create-bundle" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-violet-600 hover:bg-violet-500 text-white transition shadow-lg shadow-violet-950/50 flex-shrink-0">
+            <i data-lucide="folder-plus" class="w-4 h-4"></i>
+            <span>Create Custom Universe</span>
+          </button>
+        </div>
+
+        <!-- Section A: Custom Cross-Media Universes -->
+        <section class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-violet-400"></span>
+              <span>Custom Universes &amp; Watch Orders</span>
+            </h3>
+            <span id="custom-bundles-count" class="text-xs text-slate-500 font-mono">0 bundles</span>
+          </div>
+          <div id="custom-bundles-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+          <div id="custom-bundles-empty" class="hidden p-8 rounded-2xl border border-dashed border-slate-800 text-center">
+            <p class="text-xs text-slate-400">No custom universes yet. Combine movies, series, and specials (e.g., Star Wars, MCU, Studio Ghibli) into one chronological watch order!</p>
+          </div>
+        </section>
+
+        <!-- Section B: Auto-Detected TMDb Movie Collections -->
+        <section class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span>Auto-Detected Movie Sagas (TMDb)</span>
+            </h3>
+            <span id="auto-collections-count" class="text-xs text-slate-500 font-mono">Scanning...</span>
+          </div>
+          <div id="auto-collections-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+          <div id="auto-collections-empty" class="hidden p-8 rounded-2xl border border-dashed border-slate-800 text-center">
+            <p class="text-xs text-slate-400">Add a movie belonging to a franchise (e.g., The Hunger Games, Dune, Lord of the Rings) to automatically unlock its full saga timeline here.</p>
+          </div>
+        </section>
+      </div>
+      
+      <!-- TAB 3: ANALYTICS VIEW -->
+      <div id="view-analytics" class="hidden space-y-6">
+        
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="glass-card p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+              <span>Time Invested</span>
+              <i data-lucide="clock" class="w-4 h-4 text-amber-400"></i>
+            </div>
+            <div class="flex items-baseline gap-1.5">
+              <span id="metric-total-hours" class="text-3xl font-black text-slate-100 font-mono tracking-tight">0</span>
+              <span class="text-xs text-amber-400 font-bold uppercase">Hours</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">Estimated total screening runtime</p>
+          </div>
+
+          <div class="glass-card p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+              <span>Total Logs</span>
+              <i data-lucide="disc" class="w-4 h-4 text-cyan-400"></i>
+            </div>
+            <div class="flex items-baseline gap-1.5">
+              <span id="metric-total-sessions" class="text-3xl font-black text-slate-100 font-mono tracking-tight">0</span>
+              <span class="text-xs text-slate-400">entries</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1" id="metric-ratio-text">0 films • 0 episodes</p>
+          </div>
+
+          <div class="glass-card p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+              <span>Average Score</span>
+              <i data-lucide="star" class="w-4 h-4 text-amber-400 fill-amber-400"></i>
+            </div>
+            <div class="flex items-baseline gap-1.5">
+              <span id="metric-avg-score" class="text-3xl font-black text-amber-400 font-mono tracking-tight">0</span>
+              <span class="text-xs text-slate-400">/ 10</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">Across all scored viewings</p>
+          </div>
+
+          <div class="glass-card p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+              <span>Go-To Platform</span>
+              <i data-lucide="tv-2" class="w-4 h-4 text-violet-400"></i>
+            </div>
+            <div id="metric-top-platform-name" class="text-2xl font-black text-slate-100 truncate">
+              -
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1" id="metric-top-platform-share">0 sessions logged</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="glass-card p-5 rounded-2xl border border-slate-800 lg:col-span-2">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                <i data-lucide="trending-up" class="w-4 h-4 text-amber-400"></i>
+                <span>Viewing Frequency by Month</span>
+              </h3>
+              <span class="text-[11px] text-slate-500 font-mono">Sessions / Month</span>
+            </div>
+            <div class="relative h-64 w-full">
+              <canvas id="monthlyActivityChart"></canvas>
+            </div>
+          </div>
+
+          <div class="glass-card p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                <i data-lucide="pie-chart" class="w-4 h-4 text-cyan-400"></i>
+                <span>Platform Distribution</span>
+              </h3>
+            </div>
+            <div class="relative h-64 w-full flex items-center justify-center">
+              <canvas id="platformChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="glass-card p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                <i data-lucide="tag" class="w-4 h-4 text-emerald-400"></i>
+                <span>Top Watched Genres</span>
+              </h3>
+              <span class="text-[11px] text-slate-500 font-mono">Logged Entries</span>
+            </div>
+            <div class="relative h-64 w-full">
+              <canvas id="genreChart"></canvas>
+            </div>
+          </div>
+
+          <div class="glass-card p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                <i data-lucide="bar-chart-2" class="w-4 h-4 text-amber-400"></i>
+                <span>Rating Distribution (1 &ndash; 10)</span>
+              </h3>
+              <span class="text-[11px] text-slate-500 font-mono">Count</span>
+            </div>
+            <div class="relative h-64 w-full">
+              <canvas id="scoreHistogramChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="glass-card p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                <i data-lucide="languages" class="w-4 h-4 text-violet-400"></i>
+                <span>Audio Languages</span>
+              </h3>
+              <span class="text-[11px] text-slate-500 font-mono">Sessions</span>
+            </div>
+            <div class="relative h-64 w-full flex items-center justify-center">
+              <canvas id="languageChart"></canvas>
+            </div>
+          </div>
+
+          <div class="glass-card p-5 rounded-2xl border border-slate-800">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                <i data-lucide="users" class="w-4 h-4 text-cyan-400"></i>
+                <span>Top Watch Companions</span>
+              </h3>
+              <span class="text-[11px] text-slate-500 font-mono">Sessions Together</span>
+            </div>
+            <div class="relative h-64 w-full">
+              <canvas id="companyChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-16 py-6 border-t border-slate-800/80 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div>CineTrack &mdash; Connected to <span id="footer-db-status" class="text-slate-400 font-mono">SQLite Local Engine</span></div>
+      <div class="flex items-center gap-4">
+        <button id="btn-export-json" class="hover:text-amber-400 transition flex items-center gap-1">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Backup (JSON)
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL: SETTINGS / TMDB API KEY -->
+  <div id="modal-settings" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+    <div id="modal-settings-container" class="glass-panel w-full max-w-md rounded-2xl border border-slate-700 shadow-glass overflow-hidden flex flex-col transform scale-95 transition-transform duration-200">
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center">
+            <i data-lucide="key-round" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-100 text-base">TMDb API Configuration</h3>
+            <p class="text-xs text-slate-400">Stored locally in <code class="text-amber-300">~/.cinetrack/config.json</code></p>
+          </div>
+        </div>
+        <button id="btn-close-settings" class="text-slate-400 hover:text-slate-100 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="form-tmdb-settings" class="p-5 space-y-4">
+        <div class="p-3 rounded-xl bg-cinema-900/90 border border-slate-800 text-xs flex items-center justify-between">
+          <span class="text-slate-400">Current Status:</span>
+          <span id="settings-key-status" class="font-mono font-bold text-slate-200">Checking...</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">TMDb v3 API Key (Auth)</label>
+          <input 
+            type="password" 
+            id="input-tmdb-api-key" 
+            placeholder="Paste your 32-character TMDb API key..." 
+            class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-900 border border-slate-700 text-sm font-mono text-slate-100 placeholder-slate-500 focus:outline-none"
+            autocomplete="off"
+          />
+          <p class="text-[11px] text-slate-500 mt-1.5">Never committed to Git. Saved only on this machine.</p>
+        </div>
+
+        <div class="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+          <button type="button" id="btn-cancel-settings" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-100">Cancel</button>
+          <button type="submit" id="btn-save-settings" class="px-5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-glow-amber">Verify &amp; Save Key</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD NEW MEDIA TITLE -->
+  <div id="modal-add-media" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+    <div id="modal-add-container" class="glass-panel w-full max-w-lg rounded-2xl border border-slate-700 shadow-glass overflow-visible flex flex-col max-h-[90vh] transform scale-95 transition-transform duration-200">
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center">
+            <i data-lucide="plus-circle" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-100 text-base">Add Title to Vault</h3>
+            <p class="text-xs text-slate-400">Search TMDb to auto-fill posters and metadata</p>
+          </div>
+        </div>
+        <button id="btn-close-add-modal" class="text-slate-400 hover:text-slate-100 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="form-add-media" class="p-5 space-y-4 overflow-y-auto">
+        <div class="relative">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            Search TMDb Title
+          </label>
+          <div class="relative">
+            <input 
+              id="search-title-input" 
+              name="title" 
+              type="text" 
+              placeholder="Type 'Severance', 'Dune', etc..." 
+              required
+              class="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none transition-colors"
+              autocomplete="off"
+            />
+            <div id="search-spinner" class="hidden absolute right-3.5 top-3.5 text-xs text-amber-400 animate-pulse">
+              Searching...
+            </div>
+          </div>
+          <div id="tmdb-results" class="hidden absolute left-0 right-0 top-full mt-2 bg-slate-900/95 backdrop-blur-xl border border-slate-700 rounded-xl shadow-2xl max-h-64 overflow-y-auto z-50 divide-y divide-slate-800"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Media Type</label>
+            <div class="relative">
+              <select id="input-media-type" name="type" class="w-full appearance-none px-3.5 py-2.5 bg-cinema-900 border border-slate-700 rounded-xl text-sm text-slate-100 focus:outline-none">
+                <option value="tv_series">TV Series</option>
+                <option value="movie">Feature Film</option>
+                <option value="documentary">Documentary</option>
+              </select>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Release Year</label>
+            <input 
+              id="input-media-year"
+              type="number" 
+              name="release_year" 
+              min="1900" 
+              max="2035" 
+              value="2024" 
+              class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-900 border border-slate-700 text-sm text-slate-100 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Genres (comma separated)</label>
+          <input 
+            id="input-media-genres"
+            type="text" 
+            name="genres" 
+            placeholder="Sci-Fi, Drama, Mystery" 
+            class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-900 border border-slate-700 text-sm text-slate-100 placeholder-slate-500 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Poster Image URL</label>
+          <input 
+            id="input-media-poster"
+            type="url" 
+            name="poster_url" 
+            placeholder="https://image.tmdb.org/t/p/... or web link" 
+            class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-900 border border-slate-700 text-sm text-slate-100 placeholder-slate-500 focus:outline-none"
+          />
+        </div>
+
+        <input type="hidden" id="input-media-backdrop" name="backdrop_url" value="">
+        <input type="hidden" id="input-media-overview" name="overview" value="">
+        <input type="hidden" id="input-media-tmdb-id" name="tmdb_id" value="">
+
+        <div class="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+          <button type="button" id="btn-cancel-add-modal" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-100">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 hover:brightness-110 active:scale-95 transition shadow-glow-amber">
+            Save Title
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE CUSTOM BUNDLE -->
+  <div id="modal-create-bundle" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 opacity-0 transition-opacity duration-200">
+    <div id="modal-create-bundle-container" class="glass-panel w-full max-w-md rounded-2xl border border-slate-700 shadow-glass overflow-hidden flex flex-col transform scale-95 transition-transform duration-200">
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-violet-500/20 text-violet-400 flex items-center justify-center">
+            <i data-lucide="folder-plus" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-100 text-base">Create Custom Universe</h3>
+            <p class="text-xs text-slate-400">Group movies, shows &amp; specials into a saga</p>
+          </div>
+        </div>
+        <button id="btn-close-create-bundle" class="text-slate-400 hover:text-slate-100 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="form-create-bundle" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Universe / Saga Name</label>
+          <input 
+            type="text" 
+            id="bundle-name-input" 
+            placeholder="e.g. Star Wars Complete Saga, MCU Phase 1-3" 
+            required
+            class="w-full px-3.5 py-2.5 rounded-xl bg-cinema-900 border border-slate-700 text-sm text-slate-100 placeholder-slate-500 focus:outline-none"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Description (Optional)</label>
+          <textarea 
+            id="bundle-desc-input" 
+            rows="2" 
+            placeholder="Chronological order including live-action and animated series..." 
+            class="w-full px-3.5 py-2 rounded-xl bg-cinema-900 border border-slate-700 text-xs text-slate-100 placeholder-slate-500 focus:outline-none"
+          ></textarea>
+        </div>
+        <div class="pt-3 border-t border-slate-800 flex items-center justify-end gap-3">
+          <button type="button" id="btn-cancel-create-bundle" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-100">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-violet-600 hover:bg-violet-500 text-white transition">Create Universe</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: BUNDLE / SAGA TIMELINE VIEW -->
+  <div id="modal-bundle-detail" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-2 sm:p-4 opacity-0 transition-opacity duration-200">
+    <div id="modal-bundle-detail-container" class="glass-panel w-full max-w-3xl rounded-2xl border border-slate-700 shadow-glass overflow-hidden flex flex-col max-h-[92vh] transform scale-95 transition-transform duration-200">
+      
+      <!-- Bundle Hero Header -->
+      <div class="relative p-6 border-b border-slate-800 flex items-start justify-between gap-4 overflow-hidden flex-shrink-0">
+        <div id="bundle-detail-backdrop" class="absolute inset-0 bg-cover bg-center opacity-20 pointer-events-none"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-cinema-950 via-cinema-950/85 to-cinema-950/40 pointer-events-none"></div>
+
+        <div class="relative z-10 flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span id="bundle-detail-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-violet-500/20 text-violet-300 border border-violet-500/30">Saga</span>
+            <span id="bundle-detail-progress-text" class="text-xs font-mono font-bold text-amber-400">0 / 0 Completed</span>
+          </div>
+          <h2 id="bundle-detail-title" class="text-xl sm:text-2xl font-black text-slate-100 truncate"></h2>
+          <p id="bundle-detail-desc" class="text-xs text-slate-400 mt-1 line-clamp-2"></p>
+          
+          <div class="w-full max-w-md h-1.5 bg-slate-800 rounded-full overflow-hidden mt-3">
+            <div id="bundle-detail-progress-bar" class="h-full bg-gradient-to-r from-violet-500 to-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="relative z-10 flex items-center gap-2">
+          <button id="btn-delete-bundle" class="hidden text-slate-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-rose-500/10 transition" title="Delete Custom Universe">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-close-bundle-detail" class="text-slate-400 hover:text-slate-100 p-1.5 rounded-lg hover:bg-slate-800 transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Add Content Bar (Only for Custom Bundles) -->
+      <div id="bundle-add-item-bar" class="hidden p-4 bg-slate-900/90 border-b border-slate-800 flex-shrink-0">
+        <div class="relative">
+          <div class="flex items-center gap-2">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-violet-400"></i>
+            <input 
+              type="text" 
+              id="bundle-search-tmdb" 
+              placeholder="Search TMDb to add movies, series, or specials to this universe..." 
+              class="w-full px-3.5 py-2 rounded-xl bg-cinema-950 border border-slate-700 text-xs text-slate-100 placeholder-slate-500 focus:outline-none"
+              autocomplete="off"
+            />
+          </div>
+          <div id="bundle-tmdb-dropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl max-h-56 overflow-y-auto z-50 divide-y divide-slate-800"></div>
+        </div>
+      </div>
+
+      <!-- Ordered Timeline Body -->
+      <div class="flex-1 overflow-y-auto p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Recommended Watch Order</h4>
+          <span class="text-[11px] text-slate-500">Chronological / Release Sequence</span>
+        </div>
+        <div id="bundle-timeline-list" class="space-y-3"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL: DETAILS & EPISODE LOGGING -->
+  <div id="modal-details" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-2 sm:p-4 opacity-0 transition-opacity duration-200">
+    <div id="modal-details-container" class="glass-panel w-full max-w-2xl rounded-2xl border border-slate-700 shadow-glass overflow-hidden flex flex-col max-h-[92vh] transform scale-95 transition-transform duration-200">
+      
+      <!-- HERO HEADER -->
+      <div id="detail-hero" class="relative p-6 border-b border-slate-800 flex items-start gap-5 overflow-hidden flex-shrink-0">
+        <div id="detail-backdrop" class="absolute inset-0 bg-cover bg-center opacity-25 pointer-events-none transition-all duration-700"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-cinema-950 via-cinema-950/85 to-cinema-950/40 pointer-events-none"></div>
+
+        <div id="detail-poster" class="w-20 sm:w-24 aspect-[2/3] rounded-xl overflow-hidden bg-slate-800 flex-shrink-0 shadow-lg border border-slate-700/60 relative z-10"></div>
+        
+        <div class="flex-1 min-w-0 pr-16 relative z-10">
+          <div class="flex items-center gap-2 mb-1.5 flex-wrap">
+            <span id="detail-type-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider"></span>
+            <span id="detail-year" class="text-xs text-slate-400 font-mono"></span>
+            <span id="detail-status" class="px-2 py-0.5 rounded-md text-[10px] font-semibold"></span>
+          </div>
+          <h2 id="detail-title" class="text-xl sm:text-2xl font-black text-slate-100 leading-tight truncate"></h2>
+          
+          <div id="detail-genres" class="flex flex-wrap gap-1.5 mt-2"></div>
+
+          <div class="mt-3 space-y-2">
+            <div class="flex items-center gap-4 text-xs text-slate-400">
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="layers" class="w-3.5 h-3.5 text-amber-400"></i>
+                <span id="detail-stat-count">0 logged entries</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400 fill-amber-400"></i>
+                <span id="detail-avg-rating">Unrated</span>
+              </div>
+            </div>
+
+            <div id="detail-progress-container" class="hidden">
+              <div class="flex justify-between text-[11px] text-slate-400 mb-1 font-mono">
+                <span id="detail-progress-label">Progress</span>
+                <span id="detail-progress-percent">0%</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="detail-progress-fill" class="h-full bg-gradient-to-r from-violet-500 to-indigo-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="absolute top-0 right-0 flex items-center gap-1.5 z-20">
+            <button id="btn-refresh-metadata" class="text-slate-500 hover:text-cyan-400 p-1.5 rounded-lg hover:bg-cyan-500/10 transition" title="Refresh TMDb Metadata">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-delete-title-modal" class="text-slate-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-rose-500/10 transition" title="Delete entire title">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-close-detail" class="text-slate-400 hover:text-slate-100 p-1.5 rounded-lg hover:bg-slate-800 transition">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-6 space-y-6">
+        <!-- Interactive Season Checklist -->
+        <div id="checklist-section" class="hidden glass-card p-4 rounded-2xl border border-slate-700/80 mb-6">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <i data-lucide="check-square" class="w-4 h-4 text-violet-400"></i>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300">Quick Episode Checklist</h4>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-slate-400">Season</span>
+              <select id="checklist-season-select" class="bg-slate-900 border border-slate-700 rounded-lg text-xs px-2 py-1 text-slate-200 focus:outline-none">
+                <option value="1">1</option>
+              </select>
+            </div>
+          </div>
+          <div id="checklist-episodes-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1"></div>
+        </div>
+      
+        <!-- Watch Log Form -->
+        <div class="glass-card p-5 rounded-2xl border border-slate-700/80">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <i data-lucide="edit-3" class="w-4 h-4 text-amber-400"></i>
+              <h4 id="log-form-heading" class="text-sm font-bold text-slate-200">Log Next Watch Session</h4>
+            </div>
+            <button type="button" id="btn-cancel-edit" class="hidden text-xs text-slate-400 hover:text-amber-400 transition flex items-center gap-1">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i> Cancel Edit
+            </button>
+          </div>
+
+          <form id="form-log-session" class="space-y-4">
+            <input type="hidden" id="log-media-id" name="media_id" value="">
+            <input type="hidden" id="log-edit-id" name="edit_log_id" value="">
+
+            <div id="series-inputs" class="space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">Season</label>
+                  <div class="relative">
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400">S</span>
+                    <input 
+                      type="number" 
+                      id="log-season-num" 
+                      name="season_number" 
+                      min="1" 
+                      value="1" 
+                      class="w-full pl-8 pr-3 py-2 rounded-xl bg-cinema-900 border border-slate-700 text-sm font-mono text-slate-100 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">Episode</label>
+                  <div class="relative">
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400">E</span>
+                    <input 
+                      type="number" 
+                      id="log-episode-num" 
+                      name="episode_number" 
+                      min="1" 
+                      value="1" 
+                      class="w-full pl-8 pr-3 py-2 rounded-xl bg-cinema-900 border border-slate-700 text-sm font-mono text-slate-100 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">Episode Title (Optional)</label>
+                <input 
+                  type="text" 
+                  id="log-episode-title" 
+                  name="episode_title" 
+                  placeholder="e.g. Good News About Hell" 
+                  class="w-full px-3 py-2 rounded-xl bg-cinema-900 border border-slate-700 text-xs text-slate-100 placeholder-slate-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">Watched Where</label>
+                <div class="relative">
+                  <select id="log-platform" name="platform" class="w-full appearance-none px-3 py-2 bg-cinema-900 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none">
+                    <option value="Netflix">Netflix</option>
+                    <option value="Max">Max</option>
+                    <option value="Apple TV+">Apple TV+</option>
+                    <option value="Prime Video">Prime Video</option>
+                    <option value="Disney+">Disney+</option>
+                    <option value="Cinema">Cinema</option>
+                    <option value="Physical">Blu-ray / DVD</option>
+                    <option value="Other">Other</option>
+                  </select>
+                  <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">Language</label>
+                <div class="relative">
+                  <select id="log-language" name="language" class="w-full appearance-none px-3 py-2 bg-cinema-900 border border-slate-700 rounded-xl text-xs text-slate-200 focus:outline-none">
+                    <option value="">Not specified</option>
+                    <option value="English (VO)">English (VO)</option>
+                    <option value="Spanish">Spanish</option>
+                    <option value="Japanese">Japanese</option>
+                    <option value="Korean">Korean</option>
+                    <option value="French">French</option>
+                    <option value="German">German</option>
+                    <option value="Italian">Italian</option>
+                    <option value="Other">Other</option>
+                  </select>
+                  <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">Date Watched</label>
+                <input 
+                  type="date" 
+                  id="log-date" 
+                  name="watched_at" 
+                  class="w-full px-3 py-2 rounded-xl bg-cinema-900 border border-slate-700 text-xs text-slate-200 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">Watched With (Optional)</label>
+              <div class="relative">
+                <i data-lucide="users" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input 
+                  type="text" 
+                  id="log-watched-with" 
+                  name="watched_with" 
+                  list="companions-datalist"
+                  placeholder="e.g. Solo, Ana, Carlos (comma-separated for multiple)" 
+                  class="w-full pl-9 pr-3 py-2 rounded-xl bg-cinema-900 border border-slate-700 text-xs text-slate-100 placeholder-slate-500 focus:outline-none"
+                  autocomplete="off"
+                />
+                <datalist id="companions-datalist"></datalist>
+              </div>
+            </div>
+
+            <!-- Whole-Number Star Rating Picker -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300">Score Rating</label>
+                <span id="star-rating-label" class="text-xs font-mono font-bold text-amber-400">Unrated</span>
+              </div>
+              <input type="hidden" id="log-rating" name="rating" value="">
+              <div id="star-rating-container" class="flex items-center justify-between bg-cinema-900 border border-slate-700/80 rounded-xl px-3 py-2"></div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">Viewing Context / Circumstances (Optional)</label>
+              <div class="relative">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none"></i>
+                <input 
+                  type="text" 
+                  id="log-context" 
+                  name="context" 
+                  placeholder="e.g. In the living room while having McDonald's, late night rain..." 
+                  class="w-full pl-9 pr-3 py-2 rounded-xl bg-cinema-900 border border-slate-700 text-xs text-slate-100 placeholder-slate-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">Notes / Reaction</label>
+              <textarea 
+                id="log-notes" 
+                name="notes" 
+                rows="2" 
+                placeholder="Plot reflections, favorite scenes, director notes..." 
+                class="w-full px-3 py-2 rounded-xl bg-cinema-900 border border-slate-700 text-xs text-slate-200 placeholder-slate-500 focus:outline-none"
+              ></textarea>
+            </div>
+
+            <div class="flex justify-end pt-1">
+              <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-amber-500 hover:bg-amber-400 text-slate-950 transition flex items-center justify-center gap-2 shadow-glow-amber">
+                <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
+                <span id="log-submit-text">Record Episode</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- History Container -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Watch Log History</h4>
+            <span id="log-history-count" class="text-xs text-slate-500">0 logs</span>
+          </div>
+          <div id="logs-list-container" class="flex flex-col gap-3 w-full"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT -->
+  <script>
+    const API_BASE_URL = "http://127.0.0.1:8000";
+    let isBackendConnected = false;
+
+    let monthlyChartInstance = null;
+    let platformChartInstance = null;
+    let genreChartInstance = null;
+    let scoreHistogramChartInstance = null;
+    let languageChartInstance = null;
+    let companyChartInstance = null;
+
+    let mediaList = [];
+    let watchLogs = [];
+    let customBundles = [];
+    let autoCollectionsCache = {}; // collection_id -> collection data
+    let activeMediaDetails = null;
+    let activeBundleContext = null; // { isAuto: bool, data: obj }
+
+    let activeTypeFilter = "all";
+    let activeStatusFilter = "all";
+    let activePlatformFilter = "all";
+    let activeSortOrder = "recent";
+    let searchQuery = "";
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      
+      let borderClass = "border-slate-700";
+      let icon = "info";
+      let textAccent = "text-amber-400";
+
+      if (type === "success") {
+        borderClass = "border-emerald-500/50";
+        icon = "check-circle";
+        textAccent = "text-emerald-400";
+      } else if (type === "error") {
+        borderClass = "border-rose-500/50";
+        icon = "alert-triangle";
+        textAccent = "text-rose-400";
+      }
+
+      toast.className = `glass-panel pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-glass border ${borderClass} text-xs text-slate-200 transition-all duration-300 translate-y-3 opacity-0`;
+      toast.innerHTML = `
+        <i data-lucide="${icon}" class="w-4 h-4 ${textAccent}"></i>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-3", "opacity-0");
+      });
+
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 350);
+      }, 3500);
+    }
+
+    async function checkTmdbKeyStatus() {
+      if (!isBackendConnected) return;
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/settings/tmdb-key`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const dot = document.getElementById("tmdb-key-indicator");
+        const banner = document.getElementById("tmdb-missing-banner");
+        const statusLabel = document.getElementById("settings-key-status");
+
+        if (data.configured) {
+          dot.classList.add("hidden");
+          banner.classList.add("hidden");
+          statusLabel.textContent = `Configured (${data.masked_key})`;
+          statusLabel.className = "font-mono font-bold text-emerald-400";
+        } else {
+          dot.classList.remove("hidden");
+          banner.classList.remove("hidden");
+          statusLabel.textContent = "Not Configured";
+          statusLabel.className = "font-mono font-bold text-rose-400";
+        }
+      } catch (e) {}
+    }
+
+    async function checkBackendConnection() {
+      const dot = document.getElementById("api-status-dot");
+      const text = document.getElementById("api-status-text");
+
+      try {
+        const [mediaRes, logsRes, bundlesRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/media`),
+          fetch(`${API_BASE_URL}/logs`),
+          fetch(`${API_BASE_URL}/api/bundles`)
+        ]);
+
+        if (mediaRes.ok && logsRes.ok) {
+          isBackendConnected = true;
+          dot.className = "w-2 h-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400";
+          text.innerHTML = "FastAPI <span class='text-emerald-400 font-bold'>Online</span>";
+          document.getElementById("footer-db-status").textContent = "FastAPI (SQLite)";
+          mediaList = await mediaRes.json();
+          watchLogs = await logsRes.json();
+          if (bundlesRes.ok) {
+            customBundles = await bundlesRes.json();
+          }
+          saveLocalStorageData();
+          checkTmdbKeyStatus();
+        } else {
+          throw new Error();
+        }
+      } catch (err) {
+        isBackendConnected = false;
+        dot.className = "w-2 h-2 rounded-full bg-amber-400";
+        text.innerHTML = "Offline <span class='text-amber-400 font-medium'>(Local Storage)</span>";
+        document.getElementById("footer-db-status").textContent = "Browser Local Storage";
+        loadLocalStorageData();
+      }
+      renderMediaGrid();
+      renderNextUpShelf();
+      updateGlobalStats();
+      updateCompanionsDatalist();
+    }
+
+    function loadLocalStorageData() {
+      const storedMedia = localStorage.getItem("cinetrack_media");
+      const storedLogs = localStorage.getItem("cinetrack_logs");
+      const storedBundles = localStorage.getItem("cinetrack_bundles");
+
+      mediaList = storedMedia ? JSON.parse(storedMedia) : [];
+      watchLogs = storedLogs ? JSON.parse(storedLogs) : [];
+      customBundles = storedBundles ? JSON.parse(storedBundles) : [];
+    }
+
+    function saveLocalStorageData() {
+      localStorage.setItem("cinetrack_media", JSON.stringify(mediaList));
+      localStorage.setItem("cinetrack_logs", JSON.stringify(watchLogs));
+      localStorage.setItem("cinetrack_bundles", JSON.stringify(customBundles));
+    }
+
+    function updateCompanionsDatalist() {
+      const datalist = document.getElementById("companions-datalist");
+      if (!datalist) return;
+      const people = new Set();
+      watchLogs.forEach(l => {
+        if (l.watched_with) {
+          l.watched_with.split(",").forEach(p => {
+            const cleaned = p.trim();
+            if (cleaned) people.add(cleaned);
+          });
+        }
+      });
+      datalist.innerHTML = Array.from(people)
+        .sort((a, b) => a.localeCompare(b))
+        .map(p => `<option value="${p.replace(/"/g, '&quot;')}">`)
+        .join("");
+    }
+
+    function getPosterStyle(title) {
+      const gradients = [
+        "from-indigo-900 via-purple-900 to-slate-950",
+        "from-amber-950 via-slate-900 to-slate-950",
+        "from-cyan-950 via-slate-900 to-blue-950",
+        "from-emerald-950 via-teal-950 to-slate-950",
+        "from-rose-950 via-slate-900 to-stone-950"
+      ];
+      let hash = 0;
+      for (let i = 0; i < title.length; i++) hash += title.charCodeAt(i);
+      return gradients[hash % gradients.length];
+    }
+
+    function getTypeBadge(type) {
+      if (type === "tv_series") {
+        return `<span class="badge-blur px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-violet-500/25 text-violet-300 border border-violet-500/35">Series</span>`;
+      } else if (type === "movie") {
+        return `<span class="badge-blur px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-cyan-500/25 text-cyan-300 border border-cyan-500/35">Film</span>`;
+      }
+      return `<span class="badge-blur px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-emerald-500/25 text-emerald-300 border border-emerald-500/35">Doc</span>`;
+    }
+
+    function getStatusBadge(status) {
+      if (status === "watching") {
+        return `<span class="badge-blur px-2 py-0.5 rounded-md text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>Watching</span>`;
+      } else if (status === "completed") {
+        return `<span class="badge-blur px-2 py-0.5 rounded-md text-[10px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Completed</span>`;
+      }
+      return `<span class="badge-blur px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-800/80 text-slate-300 border border-slate-700/60">Plan to Watch</span>`;
+    }
+
+    function getMediaLogs(mediaId) {
+      return watchLogs.filter(log => log.media_id === Number(mediaId));
+    }
+
+    function formatLogDate(dateStr) {
+      if (!dateStr) return "Recent";
+      const parts = dateStr.split("T")[0].split("-");
+      if (parts.length === 3) {
+        const [year, month, day] = parts;
+        const shortYear = year.slice(-2);
+        return `${day}-${month}-${shortYear}`;
+      }
+      return dateStr;
+    }
+
+    function computeEpisodeProgress(media) {
+      if (media.type !== "tv_series") return null;
+      const logs = getMediaLogs(media.id);
+      if (logs.length === 0) return "No episodes yet";
+      let maxS = 0;
+      let maxE = 0;
+      logs.forEach(l => {
+        const s = l.season_number || 1;
+        const e = l.episode_number || 1;
+        if (s > maxS || (s === maxS && e > maxE)) {
+          maxS = s;
+          maxE = e;
+        }
+      });
+      return `S${maxS} E${maxE} &bull; ${logs.length} logged`;
+    }
+
+    function computeAverageRating(logs) {
+      const rated = logs.filter(l => l.rating !== null && l.rating !== undefined && !isNaN(l.rating));
+      if (rated.length === 0) return null;
+      const sum = rated.reduce((acc, curr) => acc + Number(curr.rating), 0);
+      return Math.round(sum / rated.length);
+    }
+
+    function openModal(modalId, containerId) {
+      const modal = document.getElementById(modalId);
+      const container = document.getElementById(containerId);
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      requestAnimationFrame(() => {
+        modal.classList.remove("opacity-0");
+        container.classList.remove("scale-95");
+        container.classList.add("scale-100");
+      });
+    }
+
+    function closeModal(modalId, containerId) {
+      const modal = document.getElementById(modalId);
+      const container = document.getElementById(containerId);
+      modal.classList.add("opacity-0");
+      container.classList.remove("scale-100");
+      container.classList.add("scale-95");
+      setTimeout(() => {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }, 200);
+    }
+
+    // ----------------- BUNDLES & SAGAS LOGIC -----------------
+    async function loadBundlesView() {
+      const customGrid = document.getElementById("custom-bundles-grid");
+      const customEmpty = document.getElementById("custom-bundles-empty");
+      document.getElementById("custom-bundles-count").textContent = `${customBundles.length} bundle${customBundles.length === 1 ? '' : 's'}`;
+      customGrid.innerHTML = "";
+
+      if (customBundles.length === 0) {
+        customGrid.classList.add("hidden");
+        customEmpty.classList.remove("hidden");
+      } else {
+        customGrid.classList.remove("hidden");
+        customEmpty.classList.add("hidden");
+        customBundles.forEach(b => {
+          const total = b.items ? b.items.length : 0;
+          let completed = 0;
+          let posters = [];
+          (b.items || []).forEach(bi => {
+            if (bi.poster_url) posters.push(bi.poster_url);
+            const inVault = mediaList.find(m => m.tmdb_id && m.tmdb_id === bi.tmdb_id);
+            if (inVault && inVault.status === "completed") completed++;
+          });
+          const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+          const card = createBundleSummaryCard({
+            title: b.name,
+            subtitle: b.description || `${total} curated entries`,
+            badgeText: "Custom Universe",
+            badgeClass: "bg-violet-500/20 text-violet-300 border-violet-500/30",
+            completed,
+            total,
+            pct,
+            posters,
+            onClick: () => openBundleTimeline({ isAuto: false, data: b })
+          });
+          customGrid.appendChild(card);
+        });
+      }
+
+      const autoGrid = document.getElementById("auto-collections-grid");
+      const autoEmpty = document.getElementById("auto-collections-empty");
+      const countBadge = document.getElementById("auto-collections-count");
+
+      const collectionIds = [...new Set(
+        mediaList
+          .filter(m => m.type === "movie" && m.collection_id && m.collection_id > 0)
+          .map(m => m.collection_id)
+      )];
+
+      if (collectionIds.length === 0) {
+        countBadge.textContent = "0 sagas";
+        autoGrid.classList.add("hidden");
+        autoEmpty.classList.remove("hidden");
+        lucide.createIcons();
+        return;
+      }
+
+      autoGrid.classList.remove("hidden");
+      autoEmpty.classList.add("hidden");
+      countBadge.textContent = `${collectionIds.length} saga${collectionIds.length === 1 ? '' : 's'}`;
+      autoGrid.innerHTML = "";
+
+      for (const colId of collectionIds) {
+        let colData = autoCollectionsCache[colId];
+        if (!colData && isBackendConnected) {
+          try {
+            const res = await fetch(`${API_BASE_URL}/api/collections/${colId}`);
+            if (res.ok) {
+              colData = await res.json();
+              autoCollectionsCache[colId] = colData;
+            }
+          } catch (e) {
+            console.warn("Could not fetch TMDb collection", colId, e);
+          }
+        }
+
+        if (!colData) {
+          const localMatches = mediaList.filter(m => m.collection_id === colId);
+          colData = {
+            id: colId,
+            name: localMatches[0]?.collection_name || `Collection #${colId}`,
+            overview: "Offline cached collection",
+            backdrop_url: localMatches[0]?.backdrop_url || null,
+            parts: localMatches.map(m => ({
+              tmdb_id: m.tmdb_id,
+              title: m.title,
+              media_type: "movie",
+              release_year: m.release_year,
+              poster_url: m.poster_url
+            }))
+          };
+        }
+
+        const total = colData.parts.length;
+        let completed = 0;
+        const posters = [];
+        colData.parts.forEach(p => {
+          if (p.poster_url) posters.push(p.poster_url);
+          const inVault = mediaList.find(m => m.tmdb_id === p.tmdb_id);
+          if (inVault && inVault.status === "completed") completed++;
+        });
+        const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+        const card = createBundleSummaryCard({
+          title: colData.name,
+          subtitle: `${total} film${total === 1 ? '' : 's'} in saga`,
+          badgeText: "TMDb Collection",
+          badgeClass: "bg-amber-500/20 text-amber-300 border-amber-500/30",
+          completed,
+          total,
+          pct,
+          posters,
+          onClick: () => openBundleTimeline({ isAuto: true, data: colData })
+        });
+        autoGrid.appendChild(card);
+      }
+
+      lucide.createIcons();
+    }
+
+    function createBundleSummaryCard({ title, subtitle, badgeText, badgeClass, completed, total, pct, posters, onClick }) {
+      const card = document.createElement("div");
+      card.className = "glass-card p-4 rounded-2xl border border-slate-800 flex flex-col justify-between gap-4 cursor-pointer group";
+      
+      const posterStack = posters.slice(0, 4).map((url, i) => `
+        <img src="${url}" class="w-11 h-16 object-cover rounded-lg border border-slate-700 shadow-md ${i > 0 ? '-ml-3' : ''} transition-transform group-hover:translate-y-[-2px]" />
+      `).join('');
+
+      card.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${badgeClass}">${badgeText}</span>
+            <span class="text-xs font-mono font-bold text-slate-300">${completed}/${total}</span>
+          </div>
+          
+          <div class="flex items-center gap-3.5">
+            <div class="flex items-center flex-shrink-0">
+              ${posterStack || `<div class="w-11 h-16 rounded-lg bg-slate-800 flex items-center justify-center"><i data-lucide="layers" class="w-5 h-5 text-slate-500"></i></div>`}
+            </div>
+            <div class="min-w-0">
+              <h4 class="text-sm font-extrabold text-slate-100 group-hover:text-amber-400 transition line-clamp-1">${title}</h4>
+              <p class="text-[11px] text-slate-400 line-clamp-2 mt-0.5">${subtitle}</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-[10px] font-mono text-slate-400 mb-1">
+            <span>Saga Progress</span>
+            <span>${pct}%</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-violet-500 to-amber-400 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+          </div>
+        </div>
+      `;
+      card.addEventListener("click", onClick);
+      return card;
+    }
+
+    function openBundleTimeline(context) {
+      activeBundleContext = context;
+      const { isAuto, data } = context;
+
+      document.getElementById("bundle-detail-title").textContent = data.name;
+      document.getElementById("bundle-detail-desc").textContent = data.overview || data.description || "Recommended chronological order";
+      
+      const badge = document.getElementById("bundle-detail-badge");
+      const deleteBtn = document.getElementById("btn-delete-bundle");
+      const addBar = document.getElementById("bundle-add-item-bar");
+
+      if (isAuto) {
+        badge.textContent = "TMDb Movie Collection";
+        badge.className = "px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30";
+        deleteBtn.classList.add("hidden");
+        addBar.classList.add("hidden");
+      } else {
+        badge.textContent = "Custom Universe";
+        badge.className = "px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-violet-500/20 text-violet-300 border border-violet-500/30";
+        deleteBtn.classList.remove("hidden");
+        addBar.classList.remove("hidden");
+      }
+
+      const items = isAuto ? (data.parts || []) : (data.items || []);
+      const backdrop = document.getElementById("bundle-detail-backdrop");
+      const firstBackdrop = data.backdrop_url || items.find(i => i.poster_url)?.poster_url;
+      backdrop.style.backgroundImage = firstBackdrop ? `url('${firstBackdrop}')` : "none";
+
+      let completedCount = 0;
+      const listEl = document.getElementById("bundle-timeline-list");
+      listEl.innerHTML = "";
+
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-500 border border-dashed border-slate-800 rounded-xl">This universe is empty. Search TMDb above to add movies, series, or specials!</div>`;
+      }
+
+      let draggedBundleIndex = null;
+
+      items.forEach((entry, idx) => {
+        const vaultMatch = mediaList.find(m => m.tmdb_id && m.tmdb_id === entry.tmdb_id);
+        const isCompleted = vaultMatch && vaultMatch.status === "completed";
+        const isWatching = vaultMatch && vaultMatch.status === "watching";
+        if (isCompleted) completedCount++;
+
+        let actionHtml = "";
+        if (vaultMatch) {
+          actionHtml = `
+            <button onclick="closeModal('modal-bundle-detail', 'modal-bundle-detail-container'); openMediaDetails(${vaultMatch.id});" class="px-3 py-1.5 rounded-xl text-[11px] font-bold ${isCompleted ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'} hover:brightness-110 transition flex items-center gap-1.5">
+              <i data-lucide="${isCompleted ? 'check-circle-2' : 'play'}" class="w-3.5 h-3.5"></i>
+              <span>${isCompleted ? 'Watched' : (isWatching ? 'Watching' : 'In Vault')}</span>
+            </button>
+          `;
+        } else {
+          const safePayload = JSON.stringify(entry).replace(/'/g, "&#39;");
+          actionHtml = `
+            <button onclick='addMissingBundleItemToVault(${safePayload})' class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-800 hover:bg-amber-500 text-slate-200 hover:text-slate-950 border border-slate-700 transition flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Add to Vault</span>
+            </button>
+          `;
+        }
+
+        const reorderControlsHtml = !isAuto ? `
+          <div class="flex flex-col items-center gap-0.5 mr-1">
+            <button onclick="moveCustomBundleItem(${data.id}, ${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-0.5 text-slate-500 hover:text-amber-400 disabled:opacity-20 disabled:pointer-events-none transition" title="Move up">
+              <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+            </button>
+            <button onclick="moveCustomBundleItem(${data.id}, ${idx}, 1)" ${idx === items.length - 1 ? 'disabled' : ''} class="p-0.5 text-slate-500 hover:text-amber-400 disabled:opacity-20 disabled:pointer-events-none transition" title="Move down">
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        ` : '';
+
+        const row = document.createElement("div");
+        row.className = `p-3 rounded-2xl border transition flex items-center justify-between gap-3 ${!isAuto ? 'cursor-grab active:cursor-grabbing' : ''} ${vaultMatch ? 'bg-cinema-900/90 border-slate-700/80' : 'bg-cinema-950/60 border-slate-800/70 opacity-85 hover:opacity-100'}`;
+        
+        if (!isAuto) {
+          row.setAttribute("draggable", "true");
+          row.addEventListener("dragstart", (e) => {
+            draggedBundleIndex = idx;
+            row.classList.add("opacity-40", "border-violet-500");
+            e.dataTransfer.effectAllowed = "move";
+          });
+          row.addEventListener("dragend", () => {
+            row.classList.remove("opacity-40", "border-violet-500");
+          });
+          row.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "move";
+            row.classList.add("border-amber-400/70");
+          });
+          row.addEventListener("dragleave", () => {
+            row.classList.remove("border-amber-400/70");
+          });
+          row.addEventListener("drop", (e) => {
+            e.preventDefault();
+            row.classList.remove("border-amber-400/70");
+            if (draggedBundleIndex !== null && draggedBundleIndex !== idx) {
+              reorderCustomBundleArray(data.id, draggedBundleIndex, idx);
+            }
+            draggedBundleIndex = null;
+          });
+        }
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${!isAuto ? `<i data-lucide="grip-vertical" class="w-4 h-4 text-slate-600 flex-shrink-0"></i>` : ''}
+            ${reorderControlsHtml}
+            <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-mono font-black flex-shrink-0 ${isCompleted ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300 border border-slate-700'}">
+              ${idx + 1}
+            </div>
+            <img src="${entry.poster_url || 'https://via.placeholder.com/40x60'}" class="w-10 h-14 object-cover rounded-lg bg-slate-800 flex-shrink-0 pointer-events-none" />
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                ${getTypeBadge(entry.media_type)}
+                <span class="text-[11px] font-mono text-slate-400">${entry.release_year || 'TBA'}</span>
+              </div>
+              <h4 class="text-sm font-bold text-slate-100 truncate mt-1">${entry.title}</h4>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 flex-shrink-0">
+            ${actionHtml}
+            ${!isAuto ? `
+              <button onclick="removeCustomBundleItem(${data.id}, ${entry.id})" class="p-1.5 text-slate-500 hover:text-rose-400 transition" title="Remove from bundle">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            ` : ''}
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+
+      const pct = items.length > 0 ? Math.round((completedCount / items.length) * 100) : 0;
+      document.getElementById("bundle-detail-progress-text").textContent = `${completedCount} / ${items.length} Completed (${pct}%)`;
+      document.getElementById("bundle-detail-progress-bar").style.width = `${pct}%`;
+
+      openModal("modal-bundle-detail", "modal-bundle-detail-container");
+      lucide.createIcons();
+    }
+
+    window.addMissingBundleItemToVault = async function(entry) {
+      const newItem = {
+        id: Date.now(),
+        title: entry.title,
+        type: entry.media_type || "movie",
+        tmdb_id: entry.tmdb_id || null,
+        release_year: entry.release_year || null,
+        poster_url: entry.poster_url || null,
+        backdrop_url: entry.backdrop_url || null,
+        genres: entry.genres || null,
+        overview: entry.overview || null,
+        collection_id: entry.collection_id || null,
+        collection_name: entry.collection_name || null,
+        status: "plan_to_watch"
+      };
+
+      if (isBackendConnected) {
+        try {
+          const res = await fetch(`${API_BASE_URL}/media`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(newItem)
+          });
+          if (res.ok) {
+            const saved = await res.json();
+            if (saved.id) newItem.id = saved.id;
+          }
+        } catch (e) {
+          console.warn("Could not save to backend", e);
+        }
+      }
+
+      mediaList.unshift(newItem);
+      saveLocalStorageData();
+      renderMediaGrid();
+      updateGlobalStats();
+      showToast(`Added "${newItem.title}" to Vault!`, "success");
+
+      if (activeBundleContext) {
+        openBundleTimeline(activeBundleContext);
+        loadBundlesView();
+      }
+    };
+
+    window.removeCustomBundleItem = async function(bundleId, itemId) {
+      if (isBackendConnected) {
+        try {
+          await fetch(`${API_BASE_URL}/api/bundles/${bundleId}/items/${itemId}`, { method: "DELETE" });
+        } catch (e) {}
+      }
+      const bundle = customBundles.find(b => b.id === bundleId);
+      if (bundle) {
+        bundle.items = bundle.items.filter(i => i.id !== itemId);
+        saveLocalStorageData();
+        openBundleTimeline({ isAuto: false, data: bundle });
+        loadBundlesView();
+      }
+    };
+    
+    window.moveCustomBundleItem = function(bundleId, currentIndex, direction) {
+      const targetIndex = currentIndex + direction;
+      reorderCustomBundleArray(bundleId, currentIndex, targetIndex);
+    };
+
+    async function reorderCustomBundleArray(bundleId, fromIndex, toIndex) {
+      const bundle = customBundles.find(b => b.id === bundleId);
+      if (!bundle || !bundle.items) return;
+      if (toIndex < 0 || toIndex >= bundle.items.length) return;
+
+      const [movedItem] = bundle.items.splice(fromIndex, 1);
+      bundle.items.splice(toIndex, 0, movedItem);
+
+      bundle.items.forEach((item, index) => {
+        item.sort_order = index + 1;
+      });
+
+      saveLocalStorageData();
+      openBundleTimeline({ isAuto: false, data: bundle });
+      loadBundlesView();
+
+      if (isBackendConnected) {
+        try {
+          await fetch(`${API_BASE_URL}/api/bundles/${bundleId}/reorder`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ item_ids: bundle.items.map(i => i.id) })
+          });
+        } catch (e) {
+          console.warn("Could not persist bundle reorder", e);
+        }
+      }
+    }
+
+    // ----------------- MEDIA & LOGS CRUD -----------------
+    async function deleteMedia(mediaId, title) {
+      const confirmed = confirm(`Are you sure you want to delete "${title}" and all its logged episodes?`);
+      if (!confirmed) return;
+
+      if (isBackendConnected) {
+        try {
+          await fetch(`${API_BASE_URL}/media/${mediaId}`, { method: "DELETE" });
+        } catch (err) {
+          console.warn("Could not delete from backend", err);
+        }
+      }
+
+      mediaList = mediaList.filter(m => m.id !== Number(mediaId));
+      watchLogs = watchLogs.filter(l => l.media_id !== Number(mediaId));
+      saveLocalStorageData();
+
+      if (activeMediaDetails && activeMediaDetails.id === Number(mediaId)) {
+        closeModal("modal-details", "modal-details-container");
+        activeMediaDetails = null;
+      }
+
+      renderMediaGrid();
+      renderNextUpShelf();
+      updateGlobalStats();
+      updateCompanionsDatalist();
+      showToast(`Deleted "${title}"`, "info");
+    }
+
+    function renderNextUpShelf() {
+      const shelf = document.getElementById("next-up-section");
+      const container = document.getElementById("next-up-container");
+      const activeSeries = mediaList.filter(m => m.type === "tv_series" && m.status === "watching");
+
+      if (activeSeries.length === 0) {
+        shelf.classList.add("hidden");
+        return;
+      }
+
+      shelf.classList.remove("hidden");
+      container.innerHTML = "";
+
+      activeSeries.forEach(item => {
+        const logs = getMediaLogs(item.id);
+        let maxS = 1;
+        let maxE = 0;
+        logs.forEach(l => {
+          const s = l.season_number || 1;
+          const e = l.episode_number || 1;
+          if (s > maxS || (s === maxS && e > maxE)) {
+            maxS = s;
+            maxE = e;
+          }
+        });
+
+        const nextE = maxE + 1;
+        const card = document.createElement("div");
+        card.className = "glass-card p-3.5 rounded-2xl flex items-center justify-between gap-3 border border-slate-800/90 hover:border-violet-500/40 transition";
+
+        card.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-14 rounded-lg overflow-hidden bg-slate-800 flex-shrink-0 shadow relative">
+              ${item.poster_url 
+                ? `<img src="${item.poster_url}" class="w-full h-full object-cover">` 
+                : `<div class="w-full h-full bg-gradient-to-br ${getPosterStyle(item.title)}"></div>`}
+            </div>
+            <div class="min-w-0">
+              <h4 class="text-xs font-bold text-slate-100 truncate">${item.title}</h4>
+              <p class="text-[11px] font-mono font-semibold text-violet-300 mt-0.5">Next: S${String(maxS).padStart(2, '0')}E${String(nextE).padStart(2, '0')}</p>
+              <p class="text-[10px] text-slate-500">${logs.length} episodes logged</p>
+            </div>
+          </div>
+          <button onclick="quickLogNextEpisode(${item.id}, ${maxS}, ${nextE})" class="px-3 py-1.5 rounded-xl bg-violet-600/30 hover:bg-violet-600 border border-violet-500/40 text-violet-200 hover:text-white text-[11px] font-bold flex items-center gap-1.5 transition active:scale-95 flex-shrink-0">
+            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+            <span>Log Ep</span>
+          </button>
+        `;
+        container.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    window.quickLogNextEpisode = async function(mediaId, seasonNum, epNum) {
+      await openMediaDetails(mediaId);
+
+      const seasonSelect = document.getElementById("checklist-season-select");
+      if (seasonSelect) {
+        seasonSelect.value = String(seasonNum);
+      }
+
+      let episodeTitle = "";
+      const media = mediaList.find(m => m.id === mediaId);
+      if (media && media.tmdb_id && isBackendConnected) {
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/tv/${media.tmdb_id}/season/${seasonNum}`);
+          if (res.ok) {
+            const data = await res.json();
+            const ep = data.episodes.find(e => e.episode_number === epNum);
+            if (ep) episodeTitle = ep.name || "";
+          }
+        } catch (e) {
+          console.warn("Could not fetch episode title", e);
+        }
+      }
+
+      selectEpisodeForForm(seasonNum, epNum, episodeTitle, null);
+
+      const formElement = document.getElementById("form-log-session");
+      if (formElement) {
+        formElement.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    };
+
+    function renderMediaGrid() {
+      const grid = document.getElementById("media-grid");
+      const emptyState = document.getElementById("empty-state");
+      grid.innerHTML = "";
+
+      let filtered = mediaList.filter(item => {
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          if (!item.title.toLowerCase().includes(q)) return false;
+        }
+        if (activeTypeFilter !== "all" && item.type !== activeTypeFilter) return false;
+        if (activeStatusFilter !== "all" && item.status !== activeStatusFilter) return false;
+        if (activePlatformFilter !== "all") {
+          const logs = getMediaLogs(item.id);
+          if (!logs.some(l => l.platform === activePlatformFilter)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (activeSortOrder === "title") {
+          return a.title.localeCompare(b.title);
+        } else if (activeSortOrder === "year") {
+          return (b.release_year || 0) - (a.release_year || 0);
+        } else if (activeSortOrder === "rating") {
+          const scoreA = computeAverageRating(getMediaLogs(a.id)) || 0;
+          const scoreB = computeAverageRating(getMediaLogs(b.id)) || 0;
+          return scoreB - scoreA;
+        }
+        return b.id - a.id;
+      });
+
+      if (filtered.length === 0) {
+        grid.classList.add("hidden");
+        emptyState.classList.remove("hidden");
+        emptyState.classList.add("flex");
+        return;
+      }
+
+      grid.classList.remove("hidden");
+      emptyState.classList.add("hidden");
+      emptyState.classList.remove("flex");
+
+      filtered.forEach(item => {
+        const logs = getMediaLogs(item.id);
+        const avgScore = computeAverageRating(logs);
+        const progress = computeEpisodeProgress(item);
+        const card = document.createElement("div");
+        card.className = "glass-card rounded-2xl overflow-hidden flex flex-col group cursor-pointer relative";
+
+        let posterHTML = "";
+        if (item.poster_url && item.poster_url.trim()) {
+          const img = document.createElement("img");
+          img.src = item.poster_url;
+          img.alt = item.title;
+          img.className = "w-full h-full object-cover transition-transform duration-500 group-hover:scale-105";
+          img.onerror = function() {
+            this.onerror = null;
+            this.parentElement.innerHTML = `<div class="w-full h-full bg-gradient-to-br ${getPosterStyle(item.title)} flex flex-col items-center justify-center p-4 text-center"><i data-lucide="clapperboard" class="w-10 h-10 text-white/30 mb-2"></i><span class="font-black text-slate-100 text-sm tracking-wide leading-tight line-clamp-2">${item.title}</span></div>`;
+            lucide.createIcons();
+          };
+          posterHTML = img.outerHTML;
+        } else {
+          posterHTML = `
+            <div class="w-full h-full bg-gradient-to-br ${getPosterStyle(item.title)} flex flex-col items-center justify-center p-4 text-center relative overflow-hidden">
+              <i data-lucide="${item.type === 'tv_series' ? 'tv' : 'film'}" class="w-10 h-10 text-white/40 mb-2"></i>
+              <span class="font-black text-slate-100 text-sm tracking-wide leading-tight line-clamp-2">${item.title}</span>
+            </div>
+          `;
+        }
+
+        card.innerHTML = `
+          <div class="relative w-full aspect-[2/3] bg-cinema-900 overflow-hidden">
+            ${posterHTML}
+            <div class="absolute inset-0 bg-gradient-to-t from-cinema-950 via-cinema-950/20 to-transparent"></div>
+            
+            <div class="absolute top-2.5 left-2.5 flex gap-1.5 z-10">
+              ${getTypeBadge(item.type)}
+            </div>
+
+            <div class="absolute top-2.5 right-2.5 flex items-center gap-1.5 z-10">
+              <div class="badge-blur bg-black/70 border border-white/10 px-2 py-0.5 rounded-lg flex items-center gap-1 text-[11px] font-bold text-amber-300">
+                <i data-lucide="star" class="w-3 h-3 text-amber-400 fill-amber-400"></i>
+                <span>${avgScore || '&mdash;'}</span>
+              </div>
+              <button data-delete-card="${item.id}" class="badge-blur bg-black/70 hover:bg-rose-500/80 border border-white/10 p-1.5 rounded-lg text-slate-400 hover:text-white transition opacity-0 group-hover:opacity-100" title="Delete title">
+                <i data-lucide="trash-2" class="w-3 h-3"></i>
+              </button>
+            </div>
+
+            <div class="absolute bottom-2.5 inset-x-3 z-10">
+              <div class="flex items-center justify-between text-[11px] text-slate-300 mb-1">
+                <span class="font-mono text-slate-400">${item.release_year || 'N/A'}</span>
+                ${getStatusBadge(item.status)}
+              </div>
+              <h3 class="font-extrabold text-slate-100 text-sm leading-snug group-hover:text-amber-400 transition-colors line-clamp-1">
+                ${item.title}
+              </h3>
+              ${progress ? `
+                <div class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-violet-950/80 border border-violet-500/40 text-[10px] text-violet-200 font-medium">
+                  <i data-lucide="play" class="w-2.5 h-2.5 fill-violet-300 text-violet-300"></i>
+                  <span>${progress}</span>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="px-3 py-2.5 bg-cinema-950/90 border-t border-slate-800/80 flex items-center justify-between text-xs">
+            <span class="text-slate-400 text-[11px] flex items-center gap-1">
+              <i data-lucide="calendar" class="w-3 h-3 text-slate-500"></i>
+              ${logs.length} ${item.type === 'tv_series' ? 'eps' : 'sessions'}
+            </span>
+            <span class="px-2 py-0.5 rounded-md bg-slate-800/80 group-hover:bg-amber-500 group-hover:text-slate-950 text-slate-300 font-semibold transition text-[10px] flex items-center gap-1">
+              Track <i data-lucide="chevron-right" class="w-3 h-3"></i>
+            </span>
+          </div>
+        `;
+
+        card.querySelector("[data-delete-card]").addEventListener("click", (e) => {
+          e.stopPropagation();
+          deleteMedia(item.id, item.title);
+        });
+
+        card.addEventListener("click", () => openMediaDetails(item.id));
+        grid.appendChild(card);
+      });
+
+      lucide.createIcons();
+    }
+
+    async function recalculateMediaStatus(media, totalEpisodesExpected = null) {
+      const logs = getMediaLogs(media.id);
+      let newStatus = "plan_to_watch";
+
+      if (media.type === "tv_series") {
+        if (logs.length === 0) {
+          newStatus = "plan_to_watch";
+        } else if (totalEpisodesExpected && logs.length >= totalEpisodesExpected) {
+          newStatus = "completed";
+        } else {
+          newStatus = "watching";
+        }
+      } else {
+        newStatus = logs.length > 0 ? "completed" : "plan_to_watch";
+      }
+
+      if (media.status !== newStatus) {
+        media.status = newStatus;
+        saveLocalStorageData();
+
+        if (isBackendConnected) {
+          try {
+            await fetch(`${API_BASE_URL}/media/${media.id}/status`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ status: newStatus })
+            });
+          } catch (err) {
+            console.warn("Could not sync status update to backend", err);
+          }
+        }
+
+        const statusSpan = document.getElementById("detail-status");
+        if (statusSpan && activeMediaDetails && activeMediaDetails.id === media.id) {
+          statusSpan.innerHTML = getStatusBadge(newStatus);
+        }
+        renderMediaGrid();
+        renderNextUpShelf();
+        updateGlobalStats();
+      }
+    }
+    
+    function initStarRatingPicker() {
+      const container = document.getElementById("star-rating-container");
+      const hiddenInput = document.getElementById("log-rating");
+      const label = document.getElementById("star-rating-label");
+      if (!container) return;
+
+      container.innerHTML = "";
+      for (let i = 1; i <= 10; i++) {
+        const star = document.createElement("button");
+        star.type = "button";
+        star.className = "p-1 text-slate-600 hover:text-amber-400 transition-colors";
+        star.dataset.val = i;
+        star.innerHTML = `<i data-lucide="star" class="w-4 h-4"></i>`;
+
+        star.addEventListener("click", () => {
+          const current = parseInt(hiddenInput.value, 10);
+          if (current === i) {
+            hiddenInput.value = "";
+            label.textContent = "Unrated";
+          } else {
+            hiddenInput.value = i;
+            label.textContent = `${i} / 10`;
+          }
+          syncStarStyles();
+        });
+
+        star.addEventListener("mouseenter", () => {
+          highlightStars(i);
+          label.textContent = `${i} / 10`;
+        });
+
+        container.appendChild(star);
+      }
+
+      container.addEventListener("mouseleave", () => {
+        syncStarStyles();
+        const val = parseInt(hiddenInput.value, 10);
+        label.textContent = val ? `${val} / 10` : "Unrated";
+      });
+
+      lucide.createIcons();
+    }
+
+    function highlightStars(score) {
+      const container = document.getElementById("star-rating-container");
+      const stars = container.querySelectorAll("button");
+      stars.forEach((btn, idx) => {
+        const icon = btn.querySelector("svg");
+        if (idx < score) {
+          btn.className = "p-1 text-amber-400 transition-colors";
+          if (icon) icon.classList.add("fill-amber-400");
+        } else {
+          btn.className = "p-1 text-slate-600 transition-colors";
+          if (icon) icon.classList.remove("fill-amber-400");
+        }
+      });
+    }
+
+    function syncStarStyles() {
+      const val = parseInt(document.getElementById("log-rating").value, 10) || 0;
+      highlightStars(val);
+    }
+
+    async function openMediaDetails(mediaId) {
+      const item = mediaList.find(m => m.id === Number(mediaId));
+      if (!item) return;
+
+      activeMediaDetails = item;
+      const posterContainer = document.getElementById("detail-poster");
+      const backdrop = document.getElementById("detail-backdrop");
+      const typeBadge = document.getElementById("detail-type-badge");
+      const yearSpan = document.getElementById("detail-year");
+      const statusSpan = document.getElementById("detail-status");
+      const titleH2 = document.getElementById("detail-title");
+      const genresDiv = document.getElementById("detail-genres");
+      const seriesInputs = document.getElementById("series-inputs");
+      const formHeading = document.getElementById("log-form-heading");
+      const submitText = document.getElementById("log-submit-text");
+
+      titleH2.textContent = item.title;
+      yearSpan.textContent = item.release_year ? `${item.release_year}` : "";
+      
+      if (item.backdrop_url) {
+        backdrop.style.backgroundImage = `url('${item.backdrop_url}')`;
+      } else if (item.poster_url) {
+        backdrop.style.backgroundImage = `url('${item.poster_url}')`;
+      } else {
+        backdrop.style.backgroundImage = "none";
+      }
+
+      genresDiv.innerHTML = "";
+      if (item.genres) {
+        item.genres.split(",").forEach(g => {
+          const pill = document.createElement("span");
+          pill.className = "px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-800/80 border border-slate-700 text-slate-300";
+          pill.textContent = g.trim();
+          genresDiv.appendChild(pill);
+        });
+      }
+
+      if (item.type === "tv_series") {
+        typeBadge.className = "badge-blur px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-violet-500/20 text-violet-300 border border-violet-500/30";
+        typeBadge.textContent = "TV Series";
+        seriesInputs.classList.remove("hidden");
+        formHeading.textContent = "Log Episode Watched";
+        submitText.textContent = "Record Episode";
+      } else if (item.type === "movie") {
+        typeBadge.className = "badge-blur px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-500/30";
+        typeBadge.textContent = "Movie";
+        seriesInputs.classList.add("hidden");
+        formHeading.textContent = "Log Watch Session";
+        submitText.textContent = "Save Film Entry";
+      } else {
+        typeBadge.className = "badge-blur px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+        typeBadge.textContent = "Documentary";
+        seriesInputs.classList.add("hidden");
+        formHeading.textContent = "Log Watch Session";
+        submitText.textContent = "Save Doc Entry";
+      }
+
+      statusSpan.innerHTML = getStatusBadge(item.status);
+
+      if (item.poster_url && item.poster_url.trim()) {
+        posterContainer.innerHTML = `<img src="${item.poster_url}" class="w-full h-full object-cover">`;
+      } else {
+        posterContainer.innerHTML = `<div class="w-full h-full bg-gradient-to-br ${getPosterStyle(item.title)} flex items-center justify-center"><i data-lucide="film" class="w-6 h-6 text-white/50"></i></div>`;
+      }
+
+      document.getElementById("log-media-id").value = item.id;
+      document.getElementById("log-edit-id").value = "";
+      document.getElementById("log-date").value = new Date().toISOString().split("T")[0];
+      document.getElementById("log-episode-title").value = "";
+      document.getElementById("log-language").value = "";
+      document.getElementById("log-watched-with").value = "";
+      document.getElementById("log-context").value = "";
+      document.getElementById("log-rating").value = "";
+      document.getElementById("log-notes").value = "";
+      syncStarStyles();
+      document.getElementById("star-rating-label").textContent = "Unrated";
+
+      renderLogsList(item);
+
+      const seasonSelect = document.getElementById("checklist-season-select");
+      seasonSelect.innerHTML = `<option value="1">Season 1</option>`;
+
+      if (item.type === "tv_series" && item.tmdb_id && isBackendConnected) {
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/tv/${item.tmdb_id}`);
+          if (res.ok) {
+            const tvData = await res.json();
+            if (tvData.seasons && tvData.seasons.length > 0) {
+              seasonSelect.innerHTML = tvData.seasons
+                .map(s => `<option value="${s.season_number}">${s.name || `Season ${s.season_number}`}</option>`)
+                .join('');
+            }
+          }
+        } catch (e) {
+          console.warn("Could not load season list", e);
+        }
+      }
+
+      setupNextEpisodeSuggestion(item.id);
+      loadSeasonChecklist(item, Number(seasonSelect.value) || 1);
+
+      openModal("modal-details", "modal-details-container");
+      lucide.createIcons();
+    }
+
+    async function loadSeasonChecklist(media, seasonNum = 1) {
+      const checklistSection = document.getElementById("checklist-section");
+      const grid = document.getElementById("checklist-episodes-grid");
+      const progressBox = document.getElementById("detail-progress-container");
+
+      if (media.type !== "tv_series") {
+        checklistSection.classList.add("hidden");
+        progressBox.classList.add("hidden");
+        return;
+      }
+
+      checklistSection.classList.remove("hidden");
+      progressBox.classList.remove("hidden");
+      
+      grid.innerHTML = Array.from({ length: 6 }).map(() => `
+        <div class="h-10 rounded-xl bg-slate-900/60 border border-slate-800 animate-pulse flex items-center p-2 gap-2">
+          <div class="w-5 h-5 rounded bg-slate-800"></div>
+          <div class="h-3 bg-slate-800 rounded w-20"></div>
+        </div>
+      `).join('');
+
+      let episodes = [];
+      if (media.tmdb_id && isBackendConnected) {
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/tv/${media.tmdb_id}/season/${seasonNum}`);
+          if (res.ok) {
+            const data = await res.json();
+            episodes = data.episodes;
+          }
+        } catch (err) {
+          console.warn("Could not fetch TMDb season", err);
+        }
+      }
+
+      if (episodes.length === 0) {
+        episodes = Array.from({ length: 10 }, (_, i) => ({
+          episode_number: i + 1,
+          name: `Episode ${i + 1}`
+        }));
+      }
+
+      const logs = getMediaLogs(media.id);
+      const watchedLogsMap = new Map();
+      logs.filter(l => (l.season_number || 1) === Number(seasonNum))
+          .forEach(l => watchedLogsMap.set(l.episode_number, l));
+
+      const total = episodes.length;
+      const watchedCount = episodes.filter(ep => watchedLogsMap.has(ep.episode_number)).length;
+      const pct = total > 0 ? Math.round((watchedCount / total) * 100) : 0;
+      document.getElementById("detail-progress-label").innerHTML = `Season ${seasonNum} &bull; ${watchedCount}/${total} watched`;
+      document.getElementById("detail-progress-percent").textContent = `${pct}%`;
+      document.getElementById("detail-progress-fill").style.width = `${pct}%`;
+
+      if (watchedCount === total && total > 0) {
+        recalculateMediaStatus(media, total);
+      } else {
+        recalculateMediaStatus(media);
+      }
+
+      grid.innerHTML = episodes.map(ep => {
+        const log = watchedLogsMap.get(ep.episode_number);
+        const isWatched = !!log;
+        return `
+          <div 
+            onclick="selectEpisodeForForm(${seasonNum}, ${ep.episode_number}, '${(ep.name || '').replace(/'/g, "\'")}', ${log ? JSON.stringify(log).replace(/'/g, "&#39;") : 'null'})"
+            class="group flex items-center justify-between p-2 rounded-xl border text-xs cursor-pointer transition select-none ${
+              isWatched 
+                ? 'bg-violet-950/40 border-violet-700/60 text-violet-200 hover:border-violet-400' 
+                : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+            }"
+          >
+            <div class="flex items-center gap-2 min-w-0 pr-1">
+              <span class="w-5 h-5 rounded flex items-center justify-center text-[10px] font-mono font-bold flex-shrink-0 ${
+                isWatched ? 'bg-violet-500 text-white' : 'bg-slate-800 text-slate-400'
+              }">
+                ${isWatched ? '✓' : ep.episode_number}
+              </span>
+              <span class="truncate font-medium">${ep.name || `Ep ${ep.episode_number}`}</span>
+            </div>
+            ${log && log.rating ? `
+              <span class="text-[10px] font-mono text-amber-400 font-bold flex-shrink-0">★ ${Math.round(log.rating)}</span>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.selectEpisodeForForm = function(seasonNum, epNum, epTitle, existingLog) {
+      document.getElementById("log-season-num").value = seasonNum;
+      document.getElementById("log-episode-num").value = epNum;
+      document.getElementById("log-episode-title").value = epTitle || "";
+
+      const submitText = document.getElementById("log-submit-text");
+      const formHeading = document.getElementById("log-form-heading");
+      const label = document.getElementById("star-rating-label");
+
+      if (existingLog) {
+        document.getElementById("log-edit-id").value = existingLog.id;
+        document.getElementById("log-platform").value = existingLog.platform || "Netflix";
+        document.getElementById("log-language").value = existingLog.language || "";
+        document.getElementById("log-watched-with").value = existingLog.watched_with || "";
+        document.getElementById("log-context").value = existingLog.context || "";
+        document.getElementById("log-date").value = existingLog.watched_at || new Date().toISOString().split("T")[0];
+        document.getElementById("log-rating").value = existingLog.rating || "";
+        document.getElementById("log-notes").value = existingLog.notes || "";
+        label.textContent = existingLog.rating ? `${Math.round(existingLog.rating)} / 10` : "Unrated";
+        formHeading.textContent = `Edit S${seasonNum}E${epNum} Log`;
+        submitText.textContent = "Update Episode";
+        document.getElementById("btn-cancel-edit").classList.remove("hidden");
+        showToast(`Loaded S${seasonNum}E${epNum} for editing`, "info");
+      } else {
+        document.getElementById("log-edit-id").value = "";
+        document.getElementById("log-language").value = "";
+        document.getElementById("log-watched-with").value = "";
+        document.getElementById("log-context").value = "";
+        document.getElementById("log-rating").value = "";
+        document.getElementById("log-notes").value = "";
+        label.textContent = "Unrated";
+        formHeading.textContent = `Log S${seasonNum}E${epNum}`;
+        submitText.textContent = "Record Episode";
+        document.getElementById("btn-cancel-edit").classList.add("hidden");
+        showToast(`Ready to log S${seasonNum}E${epNum}`, "info");
+      }
+      syncStarStyles();
+    };
+    
+    function populateFormForEdit(log) {
+      document.getElementById("log-edit-id").value = log.id;
+      document.getElementById("log-platform").value = log.platform || "Netflix";
+      document.getElementById("log-language").value = log.language || "";
+      document.getElementById("log-watched-with").value = log.watched_with || "";
+      document.getElementById("log-context").value = log.context || "";
+      document.getElementById("log-date").value = log.watched_at || new Date().toISOString().split("T")[0];
+      document.getElementById("log-rating").value = log.rating !== null && log.rating !== undefined ? log.rating : "";
+      document.getElementById("log-notes").value = log.notes || "";
+
+      if (activeMediaDetails && activeMediaDetails.type === "tv_series") {
+        document.getElementById("log-season-num").value = log.season_number || 1;
+        document.getElementById("log-episode-num").value = log.episode_number || 1;
+        document.getElementById("log-episode-title").value = log.episode_title || "";
+        document.getElementById("log-form-heading").textContent = `Edit S${log.season_number || 1}E${log.episode_number || 1} Log`;
+      } else {
+        document.getElementById("log-form-heading").textContent = "Edit Watch Session";
+      }
+
+      document.getElementById("log-submit-text").textContent = "Update Entry";
+      document.getElementById("btn-cancel-edit").classList.remove("hidden");
+      
+      const label = document.getElementById("star-rating-label");
+      label.textContent = log.rating ? `${Math.round(log.rating)} / 10` : "Unrated";
+      syncStarStyles();
+
+      document.getElementById("form-log-session").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      showToast("Entry loaded for editing", "info");
+    }
+
+    function resetLogForm() {
+      const form = document.getElementById("form-log-session");
+      form.edit_log_id.value = "";
+      form.language.value = "";
+      form.watched_with.value = "";
+      form.context.value = "";
+      form.notes.value = "";
+      form.rating.value = "";
+      form.watched_at.value = new Date().toISOString().split("T")[0];
+      document.getElementById("btn-cancel-edit").classList.add("hidden");
+      document.getElementById("star-rating-label").textContent = "Unrated";
+      syncStarStyles();
+
+      if (activeMediaDetails && activeMediaDetails.type === "tv_series") {
+        setupNextEpisodeSuggestion(activeMediaDetails.id);
+        document.getElementById("log-form-heading").textContent = "Log Episode Watched";
+        document.getElementById("log-submit-text").textContent = "Record Episode";
+      } else {
+        document.getElementById("log-form-heading").textContent = "Log Watch Session";
+        document.getElementById("log-submit-text").textContent = activeMediaDetails?.type === "movie" ? "Save Film Entry" : "Save Doc Entry";
+      }
+    }
+
+    function setupNextEpisodeSuggestion(mediaId) {
+      const logs = getMediaLogs(mediaId);
+      const sInput = document.getElementById("log-season-num");
+      const eInput = document.getElementById("log-episode-num");
+
+      if (logs.length === 0) {
+        sInput.value = 1;
+        eInput.value = 1;
+        return;
+      }
+
+      let lastS = 1;
+      let lastE = 0;
+      logs.forEach(l => {
+        const s = l.season_number || 1;
+        const e = l.episode_number || 1;
+        if (s > lastS) {
+          lastS = s;
+          lastE = e;
+        } else if (s === lastS && e > lastE) {
+          lastE = e;
+        }
+      });
+
+      sInput.value = lastS;
+      eInput.value = lastE + 1;
+    }
+
+    function renderLogsList(item) {
+      const listContainer = document.getElementById("logs-list-container");
+      const logs = getMediaLogs(item.id);
+      const statCount = document.getElementById("detail-stat-count");
+      const avgRating = document.getElementById("detail-avg-rating");
+      const countLabel = document.getElementById("log-history-count");
+
+      statCount.textContent = `${logs.length} logged ${item.type === 'tv_series' ? 'episodes' : 'sessions'}`;
+      countLabel.textContent = `${logs.length} total`;
+
+      const avg = computeAverageRating(logs);
+      avgRating.textContent = avg ? `${avg} / 10 Avg` : "Unrated";
+
+      listContainer.innerHTML = "";
+
+      if (logs.length === 0) {
+        listContainer.innerHTML = `
+          <div class="py-8 text-center text-slate-500 border border-dashed border-slate-800 rounded-xl">
+            <p class="text-xs">No entries recorded yet.</p>
+            <p class="text-[11px] text-slate-600 mt-0.5">Log your first watch session above!</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (item.type !== "tv_series") {
+        const flatContainer = document.createElement("div");
+        flatContainer.className = "flex flex-col gap-2.5 w-full";
+        
+        const sortedLogs = [...logs].sort((a, b) => {
+          if (a.watched_at && b.watched_at && a.watched_at !== b.watched_at) {
+            return a.watched_at.localeCompare(b.watched_at);
+          }
+          return a.id - b.id;
+        });
+
+        sortedLogs.forEach(log => {
+          flatContainer.appendChild(createLogEntryCard(log, false));
+        });
+        listContainer.appendChild(flatContainer);
+        lucide.createIcons();
+        return;
+      }
+
+      const seasonGroups = {};
+      logs.forEach(log => {
+        const s = log.season_number || 1;
+        if (!seasonGroups[s]) seasonGroups[s] = [];
+        seasonGroups[s].push(log);
+      });
+
+      const sortedSeasons = Object.keys(seasonGroups)
+        .map(Number)
+        .sort((a, b) => a - b);
+
+      sortedSeasons.forEach(seasonNum => {
+        const seasonLogs = seasonGroups[seasonNum];
+        seasonLogs.sort((a, b) => (a.episode_number || 0) - (b.episode_number || 0));
+
+        const ratedInSeason = seasonLogs.filter(l => l.rating !== null && l.rating !== undefined);
+        const seasonAvg = ratedInSeason.length
+          ? Math.round(ratedInSeason.reduce((a, b) => a + Number(b.rating), 0) / ratedInSeason.length)
+          : null;
+
+        const details = document.createElement("details");
+        details.className = "block w-full group border border-slate-800/80 rounded-2xl overflow-hidden bg-cinema-900/40 transition";
+
+        details.innerHTML = `
+          <summary class="flex items-center justify-between px-4 py-3 cursor-pointer select-none bg-slate-900/80 hover:bg-slate-800/60 transition list-none [&::-webkit-details-marker]:hidden">
+            <div class="flex items-center gap-2.5">
+              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 group-open:rotate-90 transition-transform duration-200"></i>
+              <span class="font-bold text-xs uppercase tracking-wider text-slate-200">
+                Season ${seasonNum}
+              </span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-violet-950/80 border border-violet-800/50 text-violet-300">
+                ${seasonLogs.length} ep${seasonLogs.length > 1 ? 's' : ''}
+              </span>
+            </div>
+            ${seasonAvg ? `
+              <div class="flex items-center gap-1 text-[11px] font-mono font-bold text-amber-400">
+                <i data-lucide="star" class="w-3 h-3 fill-amber-400"></i>
+                <span>${seasonAvg}/10 avg</span>
+              </div>
+            ` : ''}
+          </summary>
+          <div class="season-body-container p-3 flex flex-col gap-2.5 border-t border-slate-800/60 bg-cinema-950/30"></div>
+        `;
+        
+        const bodyContainer = details.querySelector(".season-body-container");
+        seasonLogs.forEach(log => {
+          bodyContainer.appendChild(createLogEntryCard(log, true));
+        });
+
+        listContainer.appendChild(details);
+      });
+
+      lucide.createIcons();
+    }
+    
+    function createLogEntryCard(log, isSeries) {
+      const row = document.createElement("div");
+      row.className = "w-full p-3.5 rounded-xl bg-cinema-900/90 border border-slate-800 hover:border-slate-700/80 transition flex flex-col gap-2.5";
+
+      let episodeBadge = "";
+      if (isSeries && log.episode_number !== null) {
+        episodeBadge = `
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-xs font-bold text-violet-300 bg-violet-950/80 border border-violet-800/60 px-2 py-0.5 rounded-md">
+              E${String(log.episode_number).padStart(2, '0')}
+            </span>
+            ${log.episode_title ? `<span class="text-xs font-semibold text-slate-100">&ldquo;${log.episode_title}&rdquo;</span>` : ''}
+          </div>
+        `;
+      }
+
+      const metaChips = [];
+      if (log.language) {
+        metaChips.push(`
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-violet-500/10 text-violet-300 border border-violet-500/25">
+            <i data-lucide="languages" class="w-3 h-3"></i>
+            ${log.language}
+          </span>
+        `);
+      }
+      if (log.watched_with) {
+        metaChips.push(`
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-500/25">
+            <i data-lucide="users" class="w-3 h-3"></i>
+            ${log.watched_with}
+          </span>
+        `);
+      }
+
+      row.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            ${episodeBadge}
+            <span class="text-xs font-medium text-slate-300">${log.platform || 'General'}</span>
+            <span class="text-[11px] text-slate-500 font-mono">&bull; ${formatLogDate(log.watched_at)}</span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            ${log.rating ? `
+              <div class="flex items-center gap-1 text-xs font-bold text-amber-400 font-mono">
+                <i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i>
+                <span>${Math.round(log.rating)}</span>
+              </div>
+            ` : ''}
+            <button data-edit-log="${log.id}" class="text-slate-500 hover:text-amber-400 transition p-1" title="Edit entry">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            </button>
+            <button data-delete-log="${log.id}" class="text-slate-500 hover:text-rose-400 transition p-1" title="Delete log">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        ${metaChips.length > 0 ? `
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${metaChips.join('')}
+          </div>
+        ` : ''}
+
+        ${log.context ? `
+          <div class="flex items-start gap-2 text-[11px] text-amber-200/90 bg-amber-500/5 px-2.5 py-1.5 rounded-lg border border-amber-500/20">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-amber-400 flex-shrink-0 mt-0.5"></i>
+            <span>${log.context}</span>
+          </div>
+        ` : ''}
+
+        ${log.notes ? `
+          <p class="text-xs text-slate-400 bg-black/30 p-2.5 rounded-lg border border-slate-800/80 leading-relaxed italic">
+            "${log.notes}"
+          </p>
+        ` : ''}
+      `;
+
+      row.querySelector("[data-edit-log]").addEventListener("click", () => {
+        populateFormForEdit(log);
+      });
+
+      row.querySelector("[data-delete-log]").addEventListener("click", () => {
+        deleteLog(log.id);
+      });
+
+      return row;
+    }
+
+    async function deleteLog(logId) {
+      if (isBackendConnected) {
+        try {
+          await fetch(`${API_BASE_URL}/logs/${logId}`, { method: "DELETE" });
+        } catch (err) {
+          console.warn("Could not delete log on backend", err);
+        }
+      }
+
+      watchLogs = watchLogs.filter(l => l.id !== Number(logId));
+      saveLocalStorageData();
+      
+      if (activeMediaDetails) {
+        renderLogsList(activeMediaDetails);
+        if (activeMediaDetails.type === "tv_series") {
+          const currentSeason = Number(document.getElementById("checklist-season-select").value) || 1;
+          loadSeasonChecklist(activeMediaDetails, currentSeason);
+        }
+      }
+
+      const targetMedia = mediaList.find(m => m.id === activeMediaDetails?.id);
+      if (targetMedia) await recalculateMediaStatus(targetMedia); 
+      
+      renderMediaGrid();
+      renderNextUpShelf();
+      updateGlobalStats();
+      updateCompanionsDatalist();
+      showToast("Log entry removed", "info");
+    }
+
+    function updateGlobalStats() {
+      const moviesCount = mediaList.filter(m => m.type === "movie" || m.type === "documentary").length;
+      document.getElementById("stat-movies-count").textContent = moviesCount;
+
+      const episodesCount = watchLogs.filter(l => l.season_number !== null && l.season_number !== undefined).length;
+      document.getElementById("stat-episodes-count").textContent = episodesCount;
+
+      const watchingCount = mediaList.filter(m => m.status === "watching").length;
+      document.getElementById("stat-watching-count").textContent = watchingCount;
+
+      const platformCounts = {};
+      watchLogs.forEach(l => {
+        if (l.platform) platformCounts[l.platform] = (platformCounts[l.platform] || 0) + 1;
+      });
+      let topPlatform = "-";
+      let maxP = 0;
+      for (const [p, count] of Object.entries(platformCounts)) {
+        if (count > maxP) {
+          maxP = count;
+          topPlatform = p;
+        }
+      }
+      document.getElementById("stat-top-platform").textContent = topPlatform;
+    }
+
+    window.selectMedia = function(item) {
+      document.getElementById('search-title-input').value = item.title;
+      document.getElementById('input-media-type').value = item.type;
+      document.getElementById('input-media-tmdb-id').value = item.tmdb_id || '';
+      if (item.release_year) {
+        document.getElementById('input-media-year').value = item.release_year;
+      }
+      if (item.poster_url) {
+        document.getElementById('input-media-poster').value = item.poster_url;
+      }
+      if (item.backdrop_url) {
+        document.getElementById('input-media-backdrop').value = item.backdrop_url;
+      }
+      if (item.overview) {
+        document.getElementById('input-media-overview').value = item.overview;
+      }
+      if (item.genres) {
+        document.getElementById('input-media-genres').value = item.genres;
+      }
+      document.getElementById('tmdb-results').classList.add('hidden');
+      showToast(`Selected "${item.title}"`, "info");
+    };
+
+    async function loadAnalytics() {
+      let stats = null;
+
+      if (isBackendConnected) {
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/analytics`);
+          if (res.ok) stats = await res.json();
+        } catch (e) {
+          console.warn("Could not fetch remote analytics, falling back to local calculation", e);
+        }
+      }
+
+      if (!stats) {
+        const movies = mediaList.filter(m => m.type !== "tv_series").length;
+        const eps = watchLogs.filter(l => l.season_number !== null).length;
+        const hours = Math.round((((movies * 115) + (eps * 45)) / 60) * 10) / 10;
+        const platforms = {};
+        const languages = {};
+        const companions = {};
+        const monthly = {};
+        const genres = {};
+        const scoreHist = {1:0,2:0,3:0,4:0,5:0,6:0,7:0,8:0,9:0,10:0};
+        const ratings = [];
+
+        watchLogs.forEach(l => {
+          const p = l.platform || "Other";
+          platforms[p] = (platforms[p] || 0) + 1;
+
+          if (l.language) {
+            const lang = l.language.trim();
+            if (lang) languages[lang] = (languages[lang] || 0) + 1;
+          }
+
+          if (l.watched_with) {
+            l.watched_with.split(",").forEach(person => {
+              const cleaned = person.trim();
+              if (cleaned) companions[cleaned] = (companions[cleaned] || 0) + 1;
+            });
+          }
+
+          if (l.rating) {
+            const r = Math.round(Number(l.rating));
+            ratings.push(r);
+            if (scoreHist[r] !== undefined) scoreHist[r]++;
+          }
+          if (l.watched_at) {
+            const m = l.watched_at.slice(0, 7);
+            monthly[m] = (monthly[m] || 0) + 1;
+          }
+
+          const targetMedia = mediaList.find(m => m.id === l.media_id);
+          if (targetMedia && targetMedia.genres) {
+            targetMedia.genres.split(",").forEach(g => {
+              const cleaned = g.trim();
+              if (cleaned) genres[cleaned] = (genres[cleaned] || 0) + 1;
+            });
+          }
+        });
+
+        const avg = ratings.length ? Math.round(ratings.reduce((a, b) => a + b, 0) / ratings.length) : 0;
+        stats = {
+          total_hours: hours,
+          total_sessions: watchLogs.length,
+          total_movies: movies,
+          total_episodes: eps,
+          avg_rating: avg,
+          platform_breakdown: platforms,
+          language_breakdown: languages,
+          company_breakdown: companions,
+          monthly_activity: monthly,
+          genre_breakdown: genres,
+          score_histogram: scoreHist
+        };
+      }
+
+      document.getElementById("metric-total-hours").textContent = stats.total_hours;
+      document.getElementById("metric-total-sessions").textContent = stats.total_sessions;
+      document.getElementById("metric-ratio-text").textContent = `${stats.total_movies} films • ${stats.total_episodes} episodes`;
+      document.getElementById("metric-avg-score").textContent = stats.avg_rating;
+
+      let topP = "-";
+      let maxCount = 0;
+      for (const [p, c] of Object.entries(stats.platform_breakdown)) {
+        if (c > maxCount) { maxCount = c; topP = p; }
+      }
+      document.getElementById("metric-top-platform-name").textContent = topP;
+      document.getElementById("metric-top-platform-share").textContent = `${maxCount} logged sessions`;
+
+      const months = Object.keys(stats.monthly_activity);
+      const counts = Object.values(stats.monthly_activity);
+
+      if (monthlyChartInstance) monthlyChartInstance.destroy();
+      const ctxMonthly = document.getElementById("monthlyActivityChart").getContext("2d");
+      monthlyChartInstance = new Chart(ctxMonthly, {
+        type: 'bar',
+        data: {
+          labels: months.length ? months : ['No activity'],
+          datasets: [{
+            label: 'Sessions',
+            data: counts.length ? counts : [0],
+            backgroundColor: 'rgba(245, 158, 11, 0.75)',
+            hoverBackgroundColor: 'rgba(245, 158, 11, 1)',
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8' } },
+            y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8', stepSize: 1 } }
+          }
+        }
+      });
+
+      const pLabels = Object.keys(stats.platform_breakdown);
+      const pData = Object.values(stats.platform_breakdown);
+
+      if (platformChartInstance) platformChartInstance.destroy();
+      const ctxPlatform = document.getElementById("platformChart").getContext("2d");
+      platformChartInstance = new Chart(ctxPlatform, {
+        type: 'doughnut',
+        data: {
+          labels: pLabels.length ? pLabels : ['None'],
+          datasets: [{
+            data: pData.length ? pData : [1],
+            backgroundColor: ['#8b5cf6', '#06b6d4', '#f59e0b', '#10b981', '#ec4899', '#64748b'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 11 } } }
+          },
+          cutout: '70%'
+        }
+      });
+
+      const gLabels = Object.keys(stats.genre_breakdown || {});
+      const gData = Object.values(stats.genre_breakdown || {});
+
+      if (genreChartInstance) genreChartInstance.destroy();
+      const ctxGenre = document.getElementById("genreChart").getContext("2d");
+      genreChartInstance = new Chart(ctxGenre, {
+        type: 'bar',
+        data: {
+          labels: gLabels.length ? gLabels : ['None logged'],
+          datasets: [{
+            label: 'Entries',
+            data: gData.length ? gData : [0],
+            backgroundColor: 'rgba(16, 185, 129, 0.75)',
+            hoverBackgroundColor: 'rgba(16, 185, 129, 1)',
+            borderRadius: 8
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8', stepSize: 1 } },
+            y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#cbd5e1' } }
+          }
+        }
+      });
+
+      const histData = stats.score_histogram || {};
+      const histLabels = Object.keys(histData).map(k => `★ ${k}`);
+      const histCounts = Object.values(histData);
+
+      if (scoreHistogramChartInstance) scoreHistogramChartInstance.destroy();
+      const ctxScore = document.getElementById("scoreHistogramChart").getContext("2d");
+      scoreHistogramChartInstance = new Chart(ctxScore, {
+        type: 'bar',
+        data: {
+          labels: histLabels,
+          datasets: [{
+            label: 'Rated',
+            data: histCounts,
+            backgroundColor: 'rgba(245, 158, 11, 0.65)',
+            hoverBackgroundColor: 'rgba(245, 158, 11, 1)',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#cbd5e1' } },
+            y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8', stepSize: 1 } }
+          }
+        }
+      });
+
+      const lLabels = Object.keys(stats.language_breakdown || {});
+      const lData = Object.values(stats.language_breakdown || {});
+
+      if (languageChartInstance) languageChartInstance.destroy();
+      const ctxLang = document.getElementById("languageChart").getContext("2d");
+      languageChartInstance = new Chart(ctxLang, {
+        type: 'doughnut',
+        data: {
+          labels: lLabels.length ? lLabels : ['Unspecified'],
+          datasets: [{
+            data: lData.length ? lData : [1],
+            backgroundColor: ['#8b5cf6', '#f59e0b', '#06b6d4', '#10b981', '#ec4899', '#64748b'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 11 } } }
+          },
+          cutout: '70%'
+        }
+      });
+
+      const cLabels = Object.keys(stats.company_breakdown || {});
+      const cData = Object.values(stats.company_breakdown || {});
+
+      if (companyChartInstance) companyChartInstance.destroy();
+      const ctxComp = document.getElementById("companyChart").getContext("2d");
+      companyChartInstance = new Chart(ctxComp, {
+        type: 'bar',
+        data: {
+          labels: cLabels.length ? cLabels : ['No companions logged'],
+          datasets: [{
+            label: 'Sessions',
+            data: cData.length ? cData : [0],
+            backgroundColor: 'rgba(6, 182, 212, 0.75)',
+            hoverBackgroundColor: 'rgba(6, 182, 212, 1)',
+            borderRadius: 8
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8', stepSize: 1 } },
+            y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#cbd5e1' } }
+          }
+        }
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      initStarRatingPicker();
+      checkBackendConnection();
+
+      setInterval(() => {
+        if (!isBackendConnected) {
+          checkBackendConnection();
+        }
+      }, 3000);
+
+      // Settings Modal Handlers
+      document.getElementById("btn-open-settings").addEventListener("click", () => {
+        checkTmdbKeyStatus();
+        openModal("modal-settings", "modal-settings-container");
+        document.getElementById("input-tmdb-api-key").focus();
+      });
+      const closeSettingsModal = () => {
+        closeModal("modal-settings", "modal-settings-container");
+        document.getElementById("form-tmdb-settings").reset();
+      };
+      document.getElementById("btn-close-settings").addEventListener("click", closeSettingsModal);
+      document.getElementById("btn-cancel-settings").addEventListener("click", closeSettingsModal);
+
+      document.getElementById("form-tmdb-settings").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const keyVal = document.getElementById("input-tmdb-api-key").value.trim();
+        const submitBtn = document.getElementById("btn-save-settings");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Verifying...";
+
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/settings/tmdb-key`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ api_key: keyVal })
+          });
+          if (!res.ok) {
+            const err = await res.json();
+            showToast(err.detail || "Invalid TMDb API key", "error");
+          } else {
+            await checkTmdbKeyStatus();
+            closeSettingsModal();
+            showToast(keyVal ? "TMDb API key verified and saved!" : "TMDb API key cleared", "success");
+          }
+        } catch (err) {
+          showToast("Backend unreachable. Start FastAPI first.", "error");
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Verify & Save Key";
+        }
+      });
+
+      // Search TMDb in Add Media Modal
+      const searchTitleInput = document.getElementById('search-title-input');
+      const resultsBox = document.getElementById('tmdb-results');
+      const spinner = document.getElementById('search-spinner');
+      let debounceTimer = null;
+
+      searchTitleInput.addEventListener('input', (e) => {
+        const query = e.target.value.trim();
+        clearTimeout(debounceTimer);
+        if (query.length < 2) {
+          resultsBox.classList.add('hidden');
+          return;
+        }
+        debounceTimer = setTimeout(async () => {
+          spinner.classList.remove('hidden');
+          try {
+            const res = await fetch(`${API_BASE_URL}/api/search-external?q=${encodeURIComponent(query)}`);
+            if (!res.ok) {
+              const errData = await res.json().catch(() => ({}));
+              throw new Error(errData.detail || "TMDb search failed");
+            }
+            const data = await res.json();
+            resultsBox.innerHTML = (!data || data.length === 0)
+              ? `<div class="p-4 text-xs text-slate-400 text-center">No results found on TMDb</div>`
+              : data.map(item => `
+                <div class="flex items-center gap-3 p-3 hover:bg-slate-800/80 cursor-pointer transition-colors" onclick='selectMedia(${JSON.stringify(item).replace(/'/g, "&#39;")})'>
+                  <img src="${item.poster_url || 'https://via.placeholder.com/40x60'}" class="w-10 h-14 object-cover rounded shadow bg-slate-800" />
+                  <div class="flex-1 min-w-0">
+                    <p class="text-sm font-semibold text-slate-200 truncate">${item.title}</p>
+                    <p class="text-xs text-slate-400 capitalize">${item.type.replace('_', ' ')} &bull; ${item.release_year || 'N/A'}</p>
+                    ${item.genres ? `<p class="text-[10px] text-amber-400/90 truncate mt-0.5">${item.genres}</p>` : ''}
+                  </div>
+                </div>
+              `).join('');
+            resultsBox.classList.remove('hidden');
+          } catch (err) {
+            resultsBox.innerHTML = `<div class="p-3 text-xs text-rose-400 text-center">${err.message || "TMDb search failed"}</div>`;
+            resultsBox.classList.remove('hidden');
+          } finally {
+            spinner.classList.add('hidden');
+          }
+        }, 350);
+      });
+
+      // Search TMDb inside Custom Bundle Modal
+      const bundleSearchInput = document.getElementById('bundle-search-tmdb');
+      const bundleDropdown = document.getElementById('bundle-tmdb-dropdown');
+      let bundleTimer = null;
+
+      bundleSearchInput.addEventListener('input', (e) => {
+        const q = e.target.value.trim();
+        clearTimeout(bundleTimer);
+        if (q.length < 2) {
+          bundleDropdown.classList.add('hidden');
+          return;
+        }
+        bundleTimer = setTimeout(async () => {
+          try {
+            const res = await fetch(`${API_BASE_URL}/api/search-external?q=${encodeURIComponent(q)}`);
+            if (!res.ok) throw new Error();
+            const items = await res.json();
+            bundleDropdown.innerHTML = items.map(item => `
+              <div class="flex items-center justify-between gap-3 p-2.5 hover:bg-slate-800 cursor-pointer transition" onclick='addItemToActiveCustomBundle(${JSON.stringify(item).replace(/'/g, "&#39;")})'>
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <img src="${item.poster_url || 'https://via.placeholder.com/30x45'}" class="w-8 h-11 object-cover rounded bg-slate-800" />
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold text-slate-200 truncate">${item.title}</p>
+                    <p class="text-[10px] text-slate-400 capitalize">${item.type.replace('_', ' ')} &bull; ${item.release_year || 'N/A'}</p>
+                  </div>
+                </div>
+                <span class="px-2 py-1 rounded-lg bg-violet-600/30 text-violet-300 text-[10px] font-bold">+ Add</span>
+              </div>
+            `).join('');
+            bundleDropdown.classList.remove('hidden');
+          } catch (err) {}
+        }, 350);
+      });
+
+      window.addItemToActiveCustomBundle = async function(tmdbItem) {
+        if (!activeBundleContext || activeBundleContext.isAuto) return;
+        const bundle = activeBundleContext.data;
+        const payload = {
+          tmdb_id: tmdbItem.tmdb_id,
+          media_type: tmdbItem.type,
+          title: tmdbItem.title,
+          poster_url: tmdbItem.poster_url,
+          release_year: tmdbItem.release_year,
+          sort_order: (bundle.items ? bundle.items.length : 0) + 1
+        };
+
+        let savedItem = { id: Date.now(), bundle_id: bundle.id, ...payload };
+        if (isBackendConnected) {
+          try {
+            const res = await fetch(`${API_BASE_URL}/api/bundles/${bundle.id}/items`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            if (res.ok) savedItem = await res.json();
+          } catch (e) {}
+        }
+
+        if (!bundle.items) bundle.items = [];
+        bundle.items.push(savedItem);
+        saveLocalStorageData();
+        bundleSearchInput.value = "";
+        bundleDropdown.classList.add("hidden");
+        openBundleTimeline({ isAuto: false, data: bundle });
+        loadBundlesView();
+        showToast(`Added "${tmdbItem.title}" to ${bundle.name}`, "success");
+      };
+
+      document.addEventListener('click', (e) => {
+        if (!searchTitleInput.contains(e.target) && !resultsBox.contains(e.target)) {
+          resultsBox.classList.add('hidden');
+        }
+        if (!bundleSearchInput.contains(e.target) && !bundleDropdown.contains(e.target)) {
+          bundleDropdown.classList.add('hidden');
+        }
+      });
+
+      document.getElementById("search-input").addEventListener("input", (e) => {
+        searchQuery = e.target.value;
+        renderMediaGrid();
+      });
+
+      document.getElementById("sort-select").addEventListener("change", (e) => {
+        activeSortOrder = e.target.value;
+        renderMediaGrid();
+      });
+
+      document.querySelectorAll(".type-pill-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".type-pill-btn").forEach(b => {
+            b.classList.remove("bg-amber-500", "text-slate-950", "font-bold");
+            b.classList.add("bg-slate-800/80", "text-slate-300");
+          });
+          btn.classList.remove("bg-slate-800/80", "text-slate-300");
+          btn.classList.add("bg-amber-500", "text-slate-950", "font-bold");
+          activeTypeFilter = btn.getAttribute("data-type-filter");
+          renderMediaGrid();
+        });
+      });
+
+      document.getElementById("filter-status").addEventListener("change", (e) => {
+        activeStatusFilter = e.target.value;
+        renderMediaGrid();
+      });
+
+      document.getElementById("filter-platform").addEventListener("change", (e) => {
+        activePlatformFilter = e.target.value;
+        renderMediaGrid();
+      });
+
+      document.getElementById("btn-close-detail").addEventListener("click", () => {
+        closeModal("modal-details", "modal-details-container");
+        activeMediaDetails = null;
+      });
+
+      document.getElementById("btn-delete-title-modal").addEventListener("click", () => {
+        if (activeMediaDetails) {
+          deleteMedia(activeMediaDetails.id, activeMediaDetails.title);
+        }
+      });
+
+      // TAB SWITCHING: Vault, Bundles, Analytics
+      const tabVault = document.getElementById("tab-btn-vault");
+      const tabBundles = document.getElementById("tab-btn-bundles");
+      const tabAnalytics = document.getElementById("tab-btn-analytics");
+      const viewVault = document.getElementById("view-vault");
+      const viewBundles = document.getElementById("view-bundles");
+      const viewAnalytics = document.getElementById("view-analytics");
+
+      const activeTabClass = "flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition";
+      const inactiveTabClass = "flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition";
+
+      function switchMainTab(target) {
+        tabVault.className = target === "vault" ? activeTabClass : inactiveTabClass;
+        tabBundles.className = target === "bundles" ? activeTabClass : inactiveTabClass;
+        tabAnalytics.className = target === "analytics" ? activeTabClass : inactiveTabClass;
+
+        viewVault.classList.toggle("hidden", target !== "vault");
+        viewBundles.classList.toggle("hidden", target !== "bundles");
+        viewAnalytics.classList.toggle("hidden", target !== "analytics");
+
+        if (target === "vault") renderNextUpShelf();
+        if (target === "bundles") loadBundlesView();
+        if (target === "analytics") loadAnalytics();
+        lucide.createIcons();
+      }
+
+      tabVault.addEventListener("click", () => switchMainTab("vault"));
+      tabBundles.addEventListener("click", () => switchMainTab("bundles"));
+      tabAnalytics.addEventListener("click", () => switchMainTab("analytics"));
+
+      // Custom Bundle Modal handlers
+      document.getElementById("btn-open-create-bundle").addEventListener("click", () => {
+        openModal("modal-create-bundle", "modal-create-bundle-container");
+        document.getElementById("bundle-name-input").focus();
+      });
+      const closeCreateBundleModal = () => {
+        closeModal("modal-create-bundle", "modal-create-bundle-container");
+        document.getElementById("form-create-bundle").reset();
+      };
+      document.getElementById("btn-close-create-bundle").addEventListener("click", closeCreateBundleModal);
+      document.getElementById("btn-cancel-create-bundle").addEventListener("click", closeCreateBundleModal);
+
+      document.getElementById("form-create-bundle").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = document.getElementById("bundle-name-input").value.trim();
+        const description = document.getElementById("bundle-desc-input").value.trim() || null;
+        if (!name) return;
+
+        let newBundle = { id: Date.now(), name, description, backdrop_url: null, items: [] };
+        if (isBackendConnected) {
+          try {
+            const res = await fetch(`${API_BASE_URL}/api/bundles`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name, description })
+            });
+            if (res.ok) newBundle = await res.json();
+          } catch (err) {}
+        }
+
+        customBundles.unshift(newBundle);
+        saveLocalStorageData();
+        closeCreateBundleModal();
+        loadBundlesView();
+        showToast(`Created universe "${name}"!`, "success");
+      });
+
+      document.getElementById("btn-close-bundle-detail").addEventListener("click", () => {
+        closeModal("modal-bundle-detail", "modal-bundle-detail-container");
+        activeBundleContext = null;
+      });
+
+      document.getElementById("btn-delete-bundle").addEventListener("click", async () => {
+        if (!activeBundleContext || activeBundleContext.isAuto) return;
+        const b = activeBundleContext.data;
+        if (!confirm(`Delete custom universe "${b.name}"?`)) return;
+
+        if (isBackendConnected) {
+          try {
+            await fetch(`${API_BASE_URL}/api/bundles/${b.id}`, { method: "DELETE" });
+          } catch (e) {}
+        }
+
+        customBundles = customBundles.filter(item => item.id !== b.id);
+        saveLocalStorageData();
+        closeModal("modal-bundle-detail", "modal-bundle-detail-container");
+        activeBundleContext = null;
+        loadBundlesView();
+        showToast(`Deleted universe "${b.name}"`, "info");
+      });
+
+      // Log Session Form Submit
+      document.getElementById("form-log-session").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const form = e.target;
+        const mediaId = Number(form.media_id.value);
+        const editId = form.edit_log_id.value ? Number(form.edit_log_id.value) : null;
+        const item = mediaList.find(m => m.id === mediaId);
+
+        const dateVal = document.getElementById("log-date").value || new Date().toISOString().split("T")[0];
+        const langVal = document.getElementById("log-language").value.trim() || null;
+        const withVal = document.getElementById("log-watched-with").value.trim() || null;
+        const contextVal = document.getElementById("log-context").value.trim() || null;
+        const notesVal = document.getElementById("log-notes").value.trim() || null;
+        const ratingVal = form.rating.value ? parseInt(form.rating.value, 10) : null;
+
+        const logPayload = {
+          media_id: mediaId,
+          season_number: item && item.type === "tv_series" ? Number(form.season_number.value) : null,
+          episode_number: item && item.type === "tv_series" ? Number(form.episode_number.value) : null,
+          episode_title: item && item.type === "tv_series" ? (form.episode_title.value.trim() || null) : null,
+          platform: form.platform.value,
+          language: langVal,
+          watched_with: withVal,
+          context: contextVal,
+          watched_at: dateVal,
+          rating: ratingVal,
+          notes: notesVal
+        };
+
+        let savedLog = { id: editId || Date.now(), ...logPayload };
+
+        if (isBackendConnected) {
+          try {
+            if (editId) {
+              const res = await fetch(`${API_BASE_URL}/logs/${editId}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(logPayload)
+              });
+              if (res.ok) savedLog = await res.json();
+            } else {
+              const res = await fetch(`${API_BASE_URL}/logs`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(logPayload)
+              });
+              if (res.ok) savedLog = await res.json();
+            }
+          } catch (err) {
+            console.warn("Could not synchronize with FastAPI backend, storing locally:", err);
+          }
+        }
+
+        if (editId) {
+          watchLogs = watchLogs.map(l => l.id === editId ? savedLog : l);
+        } else {
+          watchLogs.push(savedLog);
+        }
+        
+        saveLocalStorageData();
+        resetLogForm();
+
+        if (item && item.type === "tv_series") {
+          loadSeasonChecklist(item, Number(document.getElementById("checklist-season-select").value) || 1);
+        }
+
+        renderLogsList(item);
+        await recalculateMediaStatus(item);
+        renderMediaGrid();
+        renderNextUpShelf();
+        updateGlobalStats();
+        updateCompanionsDatalist();
+        showToast(editId ? "Entry updated in database!" : "Session logged successfully!", "success");
+      });
+
+      document.getElementById("btn-open-add-modal").addEventListener("click", () => {
+        openModal("modal-add-media", "modal-add-container");
+        searchTitleInput.focus();
+      });
+
+      const closeAddModal = () => {
+        closeModal("modal-add-media", "modal-add-container");
+        resultsBox.classList.add('hidden');
+        document.getElementById("form-add-media").reset();
+      };
+      document.getElementById("btn-close-add-modal").addEventListener("click", closeAddModal);
+      document.getElementById("btn-cancel-add-modal").addEventListener("click", closeAddModal);
+
+      document.getElementById("form-add-media").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const form = e.target;
+        const newItem = {
+          id: Date.now(),
+          title: form.title.value.trim(),
+          type: form.type.value,
+          tmdb_id: form.tmdb_id.value ? parseInt(form.tmdb_id.value) : null,
+          release_year: form.release_year.value ? parseInt(form.release_year.value) : null,
+          poster_url: form.poster_url.value.trim() || null,
+          backdrop_url: form.backdrop_url.value.trim() || null,
+          genres: form.genres.value.trim() || null,
+          overview: form.overview.value.trim() || null,
+          status: "plan_to_watch"
+        };
+
+        if (isBackendConnected) {
+          try {
+            const res = await fetch(`${API_BASE_URL}/media`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(newItem)
+            });
+            if (res.ok) {
+              const saved = await res.json();
+              Object.assign(newItem, saved);
+            }
+          } catch (err) {
+            console.warn("Could not send to FastAPI", err);
+          }
+        }
+
+        mediaList.unshift(newItem);
+        saveLocalStorageData();
+        closeAddModal();
+        renderMediaGrid();
+        renderNextUpShelf();
+        updateGlobalStats();
+        showToast(`Added "${newItem.title}" to vault!`, "success");
+      });
+
+      document.getElementById("btn-export-json").addEventListener("click", () => {
+        const payload = {
+          export_date: new Date().toISOString(),
+          media: mediaList,
+          logs: watchLogs,
+          bundles: customBundles
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `cinetrack_backup_${new Date().toISOString().split("T")[0]}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Backup exported successfully", "info");
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeModal("modal-details", "modal-details-container");
+          closeModal("modal-bundle-detail", "modal-bundle-detail-container");
+          closeCreateBundleModal();
+          closeSettingsModal();
+          closeAddModal();
+        }
+      });
+      
+      document.getElementById("checklist-season-select").addEventListener("change", (e) => {
+        if (activeMediaDetails) {
+          loadSeasonChecklist(activeMediaDetails, Number(e.target.value));
+        }
+      });
+
+      document.getElementById("btn-refresh-metadata").addEventListener("click", async () => {
+        if (!activeMediaDetails || !activeMediaDetails.tmdb_id) {
+          showToast("No TMDb ID linked to refresh", "error");
+          return;
+        }
+
+        showToast("Fetching latest metadata...", "info");
+        
+        if (isBackendConnected) {
+          try {
+            const res = await fetch(`${API_BASE_URL}/media/${activeMediaDetails.id}/refresh-metadata`, { method: "POST" });
+            if (res.ok) {
+              const updated = await res.json();
+              Object.assign(activeMediaDetails, updated);
+              mediaList = mediaList.map(m => m.id === activeMediaDetails.id ? { ...m, ...updated } : m);
+              saveLocalStorageData();
+              await openMediaDetails(activeMediaDetails.id);
+              renderMediaGrid();
+              showToast("Metadata & Collection refreshed!", "success");
+              return;
+            }
+          } catch (err) {
+            console.warn("Refresh failed", err);
+          }
+        }
+        showToast("Could not refresh metadata", "error");
+      });
+
+      document.getElementById("btn-cancel-edit").addEventListener("click", () => {
+        resetLogForm();
+        showToast("Edit cancelled", "info");
+      });      
+    });
+  </script>
+</body>
+</html>

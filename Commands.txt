@@ -1,0 +1,18 @@
+1. Activate Virtual Environment
+	venv\Scripts\activate.bat
+
+2. Launch Server
+	python -m uvicorn main:app --reload
+
+3. Compile Python
+	python -m PyInstaller --noconfirm --onefile --windowed --add-data "static;static" main.py
+
+4. Copy dist/ to src-tauri/bin/
+	Copy-Item dist\main.exe src-tauri\bin\media-server-x86_64-pc-windows-msvc.exe -Force
+
+5. Build App
+	cargo tauri build
+
+6. (Optional) Kill Server Fallback
+	taskkill /F /IM media-server* /T
+	taskkill /F /IM python.exe /T

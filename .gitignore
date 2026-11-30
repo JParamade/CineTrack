@@ -1,0 +1,54 @@
+# ==========================================
+# 1. Environment & Secrets (API Keys)
+# ==========================================
+.env
+.env.*
+*.env
+
+# ==========================================
+# 2. Python & Virtual Environment
+# ==========================================
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ==========================================
+# 3. PyInstaller & Compiled Sidecar Binaries
+# ==========================================
+build/
+dist/
+*.spec
+# Ignore compiled Windows/macOS/Linux sidecar executables (recompile per device)
+src-tauri/bin/*.exe
+src-tauri/bin/media-server-*
+
+# ==========================================
+# 4. Rust & Tauri v2 Build Artifacts
+# ==========================================
+src-tauri/target/
+src-tauri/WixTools/
+*.rs.bk
+
+# ==========================================
+# 5. Local Databases & OS Junk
+# ==========================================
+*.db
+*.sqlite
+*.sqlite3
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ==========================================
+# 6. IDE / Editor Settings
+# ==========================================
+.vscode/
+.idea/
+*.swp
