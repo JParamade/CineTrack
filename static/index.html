@@ -122,7 +122,7 @@
               CINETRACK
             </h1>
             <span class="text-[10px] uppercase font-bold tracking-widest px-2 py-0.5 rounded-full bg-slate-800/80 border border-slate-700 text-slate-300">
-              Vault v1.3
+              Vault v1.3.1
             </span>
           </div>
           <p class="text-xs text-slate-400">Local-First Cinema & Series Watch Diary</p>
@@ -171,7 +171,7 @@
               <i data-lucide="film" class="w-5 h-5"></i>
             </div>
             <div>
-              <div class="text-xs text-slate-400 font-medium">Films Watched</div>
+              <div class="text-xs text-slate-400 font-medium">Films &amp; Docs</div>
               <div id="stat-movies-count" class="text-xl font-bold text-slate-100 font-mono tracking-tight">0</div>
             </div>
           </div>
@@ -373,7 +373,7 @@
               <span id="metric-total-sessions" class="text-3xl font-black text-slate-100 font-mono tracking-tight">0</span>
               <span class="text-xs text-slate-400">entries</span>
             </div>
-            <p class="text-[11px] text-slate-500 mt-1" id="metric-ratio-text">0 films • 0 episodes</p>
+            <p class="text-[11px] text-slate-500 mt-1" id="metric-ratio-text">0 films &bull; 0 episodes</p>
           </div>
 
           <div class="glass-card p-5 rounded-2xl border border-slate-800">
@@ -551,7 +551,7 @@
           </div>
           <div>
             <h3 class="font-bold text-slate-100 text-base">Add Title to Vault</h3>
-            <p class="text-xs text-slate-400">Search TMDb to auto-fill posters and metadata</p>
+            <p class="text-xs text-slate-400">Search TMDb by title or ID (e.g., <code class="text-amber-300">550</code> or <code class="text-amber-300">tv/1396</code>)</p>
           </div>
         </div>
         <button id="btn-close-add-modal" class="text-slate-400 hover:text-slate-100 p-1 rounded-lg">
@@ -562,14 +562,14 @@
       <form id="form-add-media" class="p-5 space-y-4 overflow-y-auto">
         <div class="relative">
           <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
-            Search TMDb Title
+            Search TMDb Title or ID
           </label>
           <div class="relative">
             <input 
               id="search-title-input" 
               name="title" 
               type="text" 
-              placeholder="Type 'Severance', 'Dune', etc..." 
+              placeholder="Type 'Severance', 'Dune', or TMDb ID '550'..." 
               required
               class="w-full bg-slate-900 border border-slate-700/80 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none transition-colors"
               autocomplete="off"
@@ -702,19 +702,51 @@
         <div class="absolute inset-0 bg-gradient-to-t from-cinema-950 via-cinema-950/85 to-cinema-950/40 pointer-events-none"></div>
 
         <div class="relative z-10 flex-1 min-w-0">
-          <div class="flex items-center gap-2 mb-1.5">
+          <div class="flex items-center gap-2 mb-1.5 flex-wrap">
             <span id="bundle-detail-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-violet-500/20 text-violet-300 border border-violet-500/30">Saga</span>
             <span id="bundle-detail-progress-text" class="text-xs font-mono font-bold text-amber-400">0 / 0 Completed</span>
           </div>
-          <h2 id="bundle-detail-title" class="text-xl sm:text-2xl font-black text-slate-100 truncate"></h2>
-          <p id="bundle-detail-desc" class="text-xs text-slate-400 mt-1 line-clamp-2"></p>
+
+          <!-- Display Mode -->
+          <div id="bundle-header-display">
+            <h2 id="bundle-detail-title" class="text-xl sm:text-2xl font-black text-slate-100 truncate"></h2>
+            <p id="bundle-detail-desc" class="text-xs text-slate-400 mt-1 line-clamp-2"></p>
+          </div>
+
+          <!-- Inline Edit Mode (Only for Custom Bundles) -->
+          <form id="form-edit-bundle-meta" class="hidden space-y-2.5 mt-1 pr-2">
+            <input 
+              type="text" 
+              id="edit-bundle-name-input" 
+              required
+              placeholder="Universe name..."
+              class="w-full px-3 py-1.5 rounded-xl bg-cinema-900/95 border border-slate-700 text-sm font-bold text-slate-100 focus:outline-none"
+            />
+            <textarea 
+              id="edit-bundle-desc-input" 
+              rows="2" 
+              placeholder="Description (optional)..."
+              class="w-full px-3 py-1.5 rounded-xl bg-cinema-900/95 border border-slate-700 text-xs text-slate-200 focus:outline-none"
+            ></textarea>
+            <div class="flex items-center gap-2">
+              <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+                Save Changes
+              </button>
+              <button type="button" id="btn-cancel-edit-bundle" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-100 transition">
+                Cancel
+              </button>
+            </div>
+          </form>
           
           <div class="w-full max-w-md h-1.5 bg-slate-800 rounded-full overflow-hidden mt-3">
             <div id="bundle-detail-progress-bar" class="h-full bg-gradient-to-r from-violet-500 to-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
           </div>
         </div>
 
-        <div class="relative z-10 flex items-center gap-2">
+        <div class="relative z-10 flex items-center gap-1.5">
+          <button id="btn-edit-bundle" class="hidden text-slate-400 hover:text-amber-400 p-1.5 rounded-lg hover:bg-amber-500/10 transition" title="Edit Universe Name & Description">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+          </button>
           <button id="btn-delete-bundle" class="hidden text-slate-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-rose-500/10 transition" title="Delete Custom Universe">
             <i data-lucide="trash-2" class="w-4 h-4"></i>
           </button>
@@ -732,7 +764,7 @@
             <input 
               type="text" 
               id="bundle-search-tmdb" 
-              placeholder="Search TMDb to add movies, series, or specials to this universe..." 
+              placeholder="Search TMDb by title or ID (e.g. '550') to add to this universe..." 
               class="w-full px-3.5 py-2 rounded-xl bg-cinema-950 border border-slate-700 text-xs text-slate-100 placeholder-slate-500 focus:outline-none"
               autocomplete="off"
             />
@@ -766,7 +798,11 @@
         
         <div class="flex-1 min-w-0 pr-16 relative z-10">
           <div class="flex items-center gap-2 mb-1.5 flex-wrap">
-            <span id="detail-type-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider"></span>
+            <select id="detail-type-select" class="badge-blur px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider cursor-pointer focus:outline-none" title="Change Media Type">
+              <option value="tv_series" class="bg-slate-900 text-violet-300">TV Series</option>
+              <option value="movie" class="bg-slate-900 text-cyan-300">Movie</option>
+              <option value="documentary" class="bg-slate-900 text-emerald-300">Documentary</option>
+            </select>
             <span id="detail-year" class="text-xs text-slate-400 font-mono"></span>
             <span id="detail-status" class="px-2 py-0.5 rounded-md text-[10px] font-semibold"></span>
           </div>
@@ -1264,6 +1300,20 @@
     }
 
     // ----------------- BUNDLES & SAGAS LOGIC -----------------
+    function computeCustomBundleProgress(items) {
+      const requiredItems = (items || []).filter(i => !i.is_optional);
+      const targetList = requiredItems.length > 0 ? requiredItems : (items || []);
+      const total = targetList.length;
+      let completed = 0;
+      targetList.forEach(bi => {
+        const inVault = mediaList.find(m => m.tmdb_id && m.tmdb_id === bi.tmdb_id);
+        if (inVault && inVault.status === "completed") completed++;
+      });
+      const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+      const optionalCount = (items || []).filter(i => !!i.is_optional).length;
+      return { completed, total, pct, optionalCount, hasRequiredSubset: requiredItems.length > 0 && optionalCount > 0 };
+    }
+
     async function loadBundlesView() {
       const customGrid = document.getElementById("custom-bundles-grid");
       const customEmpty = document.getElementById("custom-bundles-empty");
@@ -1277,18 +1327,13 @@
         customGrid.classList.remove("hidden");
         customEmpty.classList.add("hidden");
         customBundles.forEach(b => {
-          const total = b.items ? b.items.length : 0;
-          let completed = 0;
-          let posters = [];
-          (b.items || []).forEach(bi => {
-            if (bi.poster_url) posters.push(bi.poster_url);
-            const inVault = mediaList.find(m => m.tmdb_id && m.tmdb_id === bi.tmdb_id);
-            if (inVault && inVault.status === "completed") completed++;
-          });
-          const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+          const items = b.items || [];
+          const { completed, total, pct } = computeCustomBundleProgress(items);
+          const posters = items.filter(bi => bi.poster_url).map(bi => bi.poster_url);
+
           const card = createBundleSummaryCard({
             title: b.name,
-            subtitle: b.description || `${total} curated entries`,
+            subtitle: b.description || `${items.length} curated entr${items.length === 1 ? 'y' : 'ies'}`,
             badgeText: "Custom Universe",
             badgeClass: "bg-violet-500/20 text-violet-300 border-violet-500/30",
             completed,
@@ -1307,7 +1352,7 @@
 
       const collectionIds = [...new Set(
         mediaList
-          .filter(m => m.type === "movie" && m.collection_id && m.collection_id > 0)
+          .filter(m => (m.type === "movie" || m.type === "documentary") && m.collection_id && m.collection_id > 0)
           .map(m => m.collection_id)
       )];
 
@@ -1348,7 +1393,7 @@
             parts: localMatches.map(m => ({
               tmdb_id: m.tmdb_id,
               title: m.title,
-              media_type: "movie",
+              media_type: m.type || "movie",
               release_year: m.release_year,
               poster_url: m.poster_url
             }))
@@ -1422,25 +1467,34 @@
       return card;
     }
 
+    function resetBundleHeaderEditState() {
+      document.getElementById("bundle-header-display").classList.remove("hidden");
+      document.getElementById("form-edit-bundle-meta").classList.add("hidden");
+    }
+
     function openBundleTimeline(context) {
       activeBundleContext = context;
       const { isAuto, data } = context;
 
+      resetBundleHeaderEditState();
       document.getElementById("bundle-detail-title").textContent = data.name;
       document.getElementById("bundle-detail-desc").textContent = data.overview || data.description || "Recommended chronological order";
       
       const badge = document.getElementById("bundle-detail-badge");
+      const editBtn = document.getElementById("btn-edit-bundle");
       const deleteBtn = document.getElementById("btn-delete-bundle");
       const addBar = document.getElementById("bundle-add-item-bar");
 
       if (isAuto) {
         badge.textContent = "TMDb Movie Collection";
         badge.className = "px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30";
+        editBtn.classList.add("hidden");
         deleteBtn.classList.add("hidden");
         addBar.classList.add("hidden");
       } else {
         badge.textContent = "Custom Universe";
         badge.className = "px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-violet-500/20 text-violet-300 border border-violet-500/30";
+        editBtn.classList.remove("hidden");
         deleteBtn.classList.remove("hidden");
         addBar.classList.remove("hidden");
       }
@@ -1450,7 +1504,7 @@
       const firstBackdrop = data.backdrop_url || items.find(i => i.poster_url)?.poster_url;
       backdrop.style.backgroundImage = firstBackdrop ? `url('${firstBackdrop}')` : "none";
 
-      let completedCount = 0;
+      let completedAllCount = 0;
       const listEl = document.getElementById("bundle-timeline-list");
       listEl.innerHTML = "";
 
@@ -1464,7 +1518,9 @@
         const vaultMatch = mediaList.find(m => m.tmdb_id && m.tmdb_id === entry.tmdb_id);
         const isCompleted = vaultMatch && vaultMatch.status === "completed";
         const isWatching = vaultMatch && vaultMatch.status === "watching";
-        if (isCompleted) completedCount++;
+        const isOptional = !isAuto && !!entry.is_optional;
+        const effectiveType = vaultMatch ? vaultMatch.type : entry.media_type;
+        if (isCompleted) completedAllCount++;
 
         let actionHtml = "";
         if (vaultMatch) {
@@ -1495,8 +1551,28 @@
           </div>
         ` : '';
 
+        const optionalCheckboxHtml = !isAuto ? `
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer select-none transition ${
+            isOptional
+              ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+              : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+          }" title="Mark as optional viewing">
+            <input 
+              type="checkbox" 
+              ${isOptional ? 'checked' : ''} 
+              onchange="toggleCustomBundleItemOptional(${data.id}, ${entry.id}, this.checked)"
+              class="w-3.5 h-3.5 rounded accent-amber-500 cursor-pointer"
+            />
+            <span>Optional</span>
+          </label>
+        ` : '';
+
         const row = document.createElement("div");
-        row.className = `p-3 rounded-2xl border transition flex items-center justify-between gap-3 ${!isAuto ? 'cursor-grab active:cursor-grabbing' : ''} ${vaultMatch ? 'bg-cinema-900/90 border-slate-700/80' : 'bg-cinema-950/60 border-slate-800/70 opacity-85 hover:opacity-100'}`;
+        row.className = `p-3 rounded-2xl border transition flex items-center justify-between gap-3 ${!isAuto ? 'cursor-grab active:cursor-grabbing' : ''} ${
+          isOptional
+            ? 'bg-cinema-950/50 border-dashed border-slate-700/70 opacity-85 hover:opacity-100'
+            : (vaultMatch ? 'bg-cinema-900/90 border-slate-700/80' : 'bg-cinema-950/60 border-slate-800/70 opacity-85 hover:opacity-100')
+        }`;
         
         if (!isAuto) {
           row.setAttribute("draggable", "true");
@@ -1530,13 +1606,21 @@
           <div class="flex items-center gap-2.5 min-w-0">
             ${!isAuto ? `<i data-lucide="grip-vertical" class="w-4 h-4 text-slate-600 flex-shrink-0"></i>` : ''}
             ${reorderControlsHtml}
-            <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-mono font-black flex-shrink-0 ${isCompleted ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300 border border-slate-700'}">
+            <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-mono font-black flex-shrink-0 ${
+              isCompleted
+                ? 'bg-emerald-500 text-slate-950'
+                : (isOptional ? 'bg-slate-900 text-amber-300/80 border border-dashed border-amber-500/40' : 'bg-slate-800 text-slate-300 border border-slate-700')
+            }">
               ${idx + 1}
             </div>
             <img src="${entry.poster_url || 'https://via.placeholder.com/40x60'}" class="w-10 h-14 object-cover rounded-lg bg-slate-800 flex-shrink-0 pointer-events-none" />
             <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                ${getTypeBadge(entry.media_type)}
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${!isAuto
+                  ? `<button onclick="cycleCustomBundleItemType(${data.id}, ${entry.id}, '${effectiveType}')" title="Click to switch Film / Series / Doc" class="hover:brightness-125 transition">${getTypeBadge(effectiveType)}</button>`
+                  : getTypeBadge(effectiveType)
+                }
+                ${isOptional ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30">Optional</span>` : ''}
                 <span class="text-[11px] font-mono text-slate-400">${entry.release_year || 'TBA'}</span>
               </div>
               <h4 class="text-sm font-bold text-slate-100 truncate mt-1">${entry.title}</h4>
@@ -1544,6 +1628,7 @@
           </div>
 
           <div class="flex items-center gap-2 flex-shrink-0">
+            ${optionalCheckboxHtml}
             ${actionHtml}
             ${!isAuto ? `
               <button onclick="removeCustomBundleItem(${data.id}, ${entry.id})" class="p-1.5 text-slate-500 hover:text-rose-400 transition" title="Remove from bundle">
@@ -1555,13 +1640,71 @@
         listEl.appendChild(row);
       });
 
-      const pct = items.length > 0 ? Math.round((completedCount / items.length) * 100) : 0;
-      document.getElementById("bundle-detail-progress-text").textContent = `${completedCount} / ${items.length} Completed (${pct}%)`;
-      document.getElementById("bundle-detail-progress-bar").style.width = `${pct}%`;
+      if (isAuto) {
+        const pct = items.length > 0 ? Math.round((completedAllCount / items.length) * 100) : 0;
+        document.getElementById("bundle-detail-progress-text").textContent = `${completedAllCount} / ${items.length} Completed (${pct}%)`;
+        document.getElementById("bundle-detail-progress-bar").style.width = `${pct}%`;
+      } else {
+        const prog = computeCustomBundleProgress(items);
+        const label = prog.hasRequiredSubset
+          ? `${prog.completed} / ${prog.total} Required (${prog.pct}%) • ${prog.optionalCount} opt`
+          : `${prog.completed} / ${prog.total} Completed (${prog.pct}%)`;
+        document.getElementById("bundle-detail-progress-text").textContent = label;
+        document.getElementById("bundle-detail-progress-bar").style.width = `${prog.pct}%`;
+      }
 
       openModal("modal-bundle-detail", "modal-bundle-detail-container");
       lucide.createIcons();
     }
+
+    window.toggleCustomBundleItemOptional = async function(bundleId, itemId, isChecked) {
+      const optVal = isChecked ? 1 : 0;
+      const bundle = customBundles.find(b => b.id === bundleId);
+      if (!bundle || !bundle.items) return;
+
+      const target = bundle.items.find(i => i.id === itemId);
+      if (target) {
+        target.is_optional = optVal;
+      }
+      saveLocalStorageData();
+      openBundleTimeline({ isAuto: false, data: bundle });
+      loadBundlesView();
+
+      if (isBackendConnected) {
+        try {
+          await fetch(`${API_BASE_URL}/api/bundles/${bundleId}/items/${itemId}/optional`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ is_optional: optVal })
+          });
+        } catch (e) {
+          console.warn("Could not sync optional state", e);
+        }
+      }
+    };
+    
+    window.cycleCustomBundleItemType = async function(bundleId, itemId, currentType) {
+      const order = ["movie", "documentary", "tv_series"];
+      const nextType = order[(order.indexOf(currentType) + 1) % order.length];
+      const bundle = customBundles.find(b => b.id === bundleId);
+      if (!bundle || !bundle.items) return;
+
+      const target = bundle.items.find(i => i.id === itemId);
+      if (target) target.media_type = nextType;
+      saveLocalStorageData();
+      openBundleTimeline({ isAuto: false, data: bundle });
+      loadBundlesView();
+
+      if (isBackendConnected) {
+        try {
+          await fetch(`${API_BASE_URL}/api/bundles/${bundleId}/items/${itemId}/type`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ media_type: nextType })
+          });
+        } catch (e) {}
+      }
+    };
 
     window.addMissingBundleItemToVault = async function(entry) {
       const newItem = {
@@ -1588,7 +1731,7 @@
           });
           if (res.ok) {
             const saved = await res.json();
-            if (saved.id) newItem.id = saved.id;
+            Object.assign(newItem, saved);
           }
         } catch (e) {
           console.warn("Could not save to backend", e);
@@ -2011,7 +2154,7 @@
       activeMediaDetails = item;
       const posterContainer = document.getElementById("detail-poster");
       const backdrop = document.getElementById("detail-backdrop");
-      const typeBadge = document.getElementById("detail-type-badge");
+      const typeSelect = document.getElementById("detail-type-select");
       const yearSpan = document.getElementById("detail-year");
       const statusSpan = document.getElementById("detail-status");
       const titleH2 = document.getElementById("detail-title");
@@ -2022,6 +2165,7 @@
 
       titleH2.textContent = item.title;
       yearSpan.textContent = item.release_year ? `${item.release_year}` : "";
+      typeSelect.value = item.type;
       
       if (item.backdrop_url) {
         backdrop.style.backgroundImage = `url('${item.backdrop_url}')`;
@@ -2042,20 +2186,17 @@
       }
 
       if (item.type === "tv_series") {
-        typeBadge.className = "badge-blur px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-violet-500/20 text-violet-300 border border-violet-500/30";
-        typeBadge.textContent = "TV Series";
+        typeSelect.className = "badge-blur px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-violet-500/20 text-violet-300 border border-violet-500/30 cursor-pointer focus:outline-none";
         seriesInputs.classList.remove("hidden");
         formHeading.textContent = "Log Episode Watched";
         submitText.textContent = "Record Episode";
       } else if (item.type === "movie") {
-        typeBadge.className = "badge-blur px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-500/30";
-        typeBadge.textContent = "Movie";
+        typeSelect.className = "badge-blur px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 cursor-pointer focus:outline-none";
         seriesInputs.classList.add("hidden");
         formHeading.textContent = "Log Watch Session";
         submitText.textContent = "Save Film Entry";
       } else {
-        typeBadge.className = "badge-blur px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
-        typeBadge.textContent = "Documentary";
+        typeSelect.className = "badge-blur px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 cursor-pointer focus:outline-none";
         seriesInputs.classList.add("hidden");
         formHeading.textContent = "Log Watch Session";
         submitText.textContent = "Save Doc Entry";
@@ -2889,7 +3030,7 @@
         }
       });
 
-      // Search TMDb in Add Media Modal
+      // Search TMDb in Add Media Modal (supports both name and ID)
       const searchTitleInput = document.getElementById('search-title-input');
       const resultsBox = document.getElementById('tmdb-results');
       const spinner = document.getElementById('search-spinner');
@@ -2898,7 +3039,8 @@
       searchTitleInput.addEventListener('input', (e) => {
         const query = e.target.value.trim();
         clearTimeout(debounceTimer);
-        if (query.length < 2) {
+        const isNumericOrPrefixed = /^\d+$/.test(query) || /^(movie|tv|id)[:\/]\d+$/i.test(query);
+        if (!isNumericOrPrefixed && query.length < 2) {
           resultsBox.classList.add('hidden');
           return;
         }
@@ -2912,12 +3054,15 @@
             }
             const data = await res.json();
             resultsBox.innerHTML = (!data || data.length === 0)
-              ? `<div class="p-4 text-xs text-slate-400 text-center">No results found on TMDb</div>`
+              ? `<div class="p-4 text-xs text-slate-400 text-center">No results found on TMDb (by name or ID)</div>`
               : data.map(item => `
                 <div class="flex items-center gap-3 p-3 hover:bg-slate-800/80 cursor-pointer transition-colors" onclick='selectMedia(${JSON.stringify(item).replace(/'/g, "&#39;")})'>
                   <img src="${item.poster_url || 'https://via.placeholder.com/40x60'}" class="w-10 h-14 object-cover rounded shadow bg-slate-800" />
                   <div class="flex-1 min-w-0">
-                    <p class="text-sm font-semibold text-slate-200 truncate">${item.title}</p>
+                    <div class="flex items-center gap-2">
+                      <p class="text-sm font-semibold text-slate-200 truncate">${item.title}</p>
+                      <span class="text-[10px] font-mono text-slate-500">#${item.tmdb_id}</span>
+                    </div>
                     <p class="text-xs text-slate-400 capitalize">${item.type.replace('_', ' ')} &bull; ${item.release_year || 'N/A'}</p>
                     ${item.genres ? `<p class="text-[10px] text-amber-400/90 truncate mt-0.5">${item.genres}</p>` : ''}
                   </div>
@@ -2941,7 +3086,8 @@
       bundleSearchInput.addEventListener('input', (e) => {
         const q = e.target.value.trim();
         clearTimeout(bundleTimer);
-        if (q.length < 2) {
+        const isNumericOrPrefixed = /^\d+$/.test(q) || /^(movie|tv|id)[:\/]\d+$/i.test(q);
+        if (!isNumericOrPrefixed && q.length < 2) {
           bundleDropdown.classList.add('hidden');
           return;
         }
@@ -2976,7 +3122,8 @@
           title: tmdbItem.title,
           poster_url: tmdbItem.poster_url,
           release_year: tmdbItem.release_year,
-          sort_order: (bundle.items ? bundle.items.length : 0) + 1
+          sort_order: (bundle.items ? bundle.items.length : 0) + 1,
+          is_optional: 0
         };
 
         let savedItem = { id: Date.now(), bundle_id: bundle.id, ...payload };
@@ -3041,6 +3188,48 @@
       document.getElementById("filter-platform").addEventListener("change", (e) => {
         activePlatformFilter = e.target.value;
         renderMediaGrid();
+      });
+
+      // Manual Media Type Override in Details Modal
+      document.getElementById("detail-type-select").addEventListener("change", async (e) => {
+        if (!activeMediaDetails) return;
+        const newType = e.target.value;
+        activeMediaDetails.type = newType;
+        mediaList = mediaList.map(m => m.id === activeMediaDetails.id ? { ...m, type: newType } : m);
+
+        if (activeMediaDetails.tmdb_id) {
+          customBundles.forEach(b => {
+            (b.items || []).forEach(bi => {
+              if (bi.tmdb_id === activeMediaDetails.tmdb_id) bi.media_type = newType;
+            });
+          });
+        }
+        saveLocalStorageData();
+
+        if (isBackendConnected) {
+          try {
+            await fetch(`${API_BASE_URL}/media/${activeMediaDetails.id}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                title: activeMediaDetails.title,
+                type: newType,
+                release_year: activeMediaDetails.release_year,
+                poster_url: activeMediaDetails.poster_url,
+                backdrop_url: activeMediaDetails.backdrop_url,
+                overview: activeMediaDetails.overview,
+                genres: activeMediaDetails.genres,
+                status: activeMediaDetails.status
+              })
+            });
+          } catch (err) {}
+        }
+
+        await openMediaDetails(activeMediaDetails.id);
+        renderMediaGrid();
+        renderNextUpShelf();
+        if (!document.getElementById("view-bundles").classList.contains("hidden")) loadBundlesView();
+        showToast(`Changed type to ${newType.replace('_', ' ')}`, "success");
       });
 
       document.getElementById("btn-close-detail").addEventListener("click", () => {
@@ -3119,6 +3308,52 @@
         closeCreateBundleModal();
         loadBundlesView();
         showToast(`Created universe "${name}"!`, "success");
+      });
+
+      // Edit Custom Bundle Name & Description
+      document.getElementById("btn-edit-bundle").addEventListener("click", () => {
+        if (!activeBundleContext || activeBundleContext.isAuto) return;
+        const b = activeBundleContext.data;
+        document.getElementById("edit-bundle-name-input").value = b.name || "";
+        document.getElementById("edit-bundle-desc-input").value = b.description || "";
+        document.getElementById("bundle-header-display").classList.add("hidden");
+        document.getElementById("form-edit-bundle-meta").classList.remove("hidden");
+        document.getElementById("edit-bundle-name-input").focus();
+      });
+
+      document.getElementById("btn-cancel-edit-bundle").addEventListener("click", () => {
+        resetBundleHeaderEditState();
+      });
+
+      document.getElementById("form-edit-bundle-meta").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!activeBundleContext || activeBundleContext.isAuto) return;
+        const b = activeBundleContext.data;
+        const newName = document.getElementById("edit-bundle-name-input").value.trim();
+        const newDesc = document.getElementById("edit-bundle-desc-input").value.trim() || null;
+        if (!newName) return;
+
+        b.name = newName;
+        b.description = newDesc;
+
+        if (isBackendConnected) {
+          try {
+            await fetch(`${API_BASE_URL}/api/bundles/${b.id}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name: newName, description: newDesc })
+            });
+          } catch (err) {
+            console.warn("Could not update bundle metadata on backend", err);
+          }
+        }
+
+        saveLocalStorageData();
+        document.getElementById("bundle-detail-title").textContent = newName;
+        document.getElementById("bundle-detail-desc").textContent = newDesc || "Recommended chronological order";
+        resetBundleHeaderEditState();
+        loadBundlesView();
+        showToast(`Updated universe "${newName}"`, "success");
       });
 
       document.getElementById("btn-close-bundle-detail").addEventListener("click", () => {
@@ -3322,9 +3557,17 @@
               const updated = await res.json();
               Object.assign(activeMediaDetails, updated);
               mediaList = mediaList.map(m => m.id === activeMediaDetails.id ? { ...m, ...updated } : m);
+              if (activeMediaDetails.tmdb_id && updated.type) {
+                customBundles.forEach(b => {
+                  (b.items || []).forEach(bi => {
+                    if (bi.tmdb_id === activeMediaDetails.tmdb_id) bi.media_type = updated.type;
+                  });
+                });
+              }
               saveLocalStorageData();
               await openMediaDetails(activeMediaDetails.id);
               renderMediaGrid();
+              if (!document.getElementById("view-bundles").classList.contains("hidden")) loadBundlesView();
               showToast("Metadata & Collection refreshed!", "success");
               return;
             }
